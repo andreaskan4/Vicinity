@@ -1,0 +1,32 @@
+@using EventApp.Shared.Models
+@using EventApp.Shared.Services.Localization
+@inject Localizer Loc
+
+@if (Event.SaleStatus == "canceled")
+{
+    <span class="@Css("bg-danger")">@Loc.T("home.cancelled")</span>
+}
+else if (Event.SaleStatus == "postponed")
+{
+    <span class="@Css("bg-warning text-dark")">@Loc.T("home.postponed")</span>
+}
+else if (Event.SaleStatus == "offsale")
+{
+    <span class="@Css("bg-secondary")">@Loc.T("home.offSale")</span>
+}
+else if (Event.IsSoldOut)
+{
+    <span class="@Css("bg-danger")">@Loc.T("home.soldOut")</span>
+}
+else if (ShowCapacity && Event.AvailableTickets is { } left)
+{
+    <span class="@Css("bg-success")">@left @Loc.T("home.left")</span>
+}
+
+@code {
+    [Parameter, EditorRequired] public Event Event { get; set; } = default!;
+    [Parameter] public bool Large { get; set; }
+    [Parameter] public bool ShowCapacity { get; set; }
+
+    private string Css(string color) => $"badge {color}{(Large ? " fs-6" : "")}";
+}

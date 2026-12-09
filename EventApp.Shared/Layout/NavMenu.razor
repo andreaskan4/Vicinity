@@ -1,0 +1,123 @@
+@implements IDisposable
+@using EventApp.Shared.Services.Localization
+
+<div class="nav-menu-inner">
+    <div class="top-row ps-3 navbar navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="">
+                <img src="_content/EventApp.Shared/Images/vicinity_logo_white_header.png" alt="Vicinity" class="brand-logo" />
+            </a>
+        </div>
+    </div>
+
+    <div class="nav-scrollable" @onclick="NotifyNavigate">
+    <nav class="nav flex-column">
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span>
+                <span class="nav-text">@Loc.T("nav.home")</span>
+            </NavLink>
+        </div>
+
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="tickets">
+                <span class="bi bi-ticket-fill-nav-menu" aria-hidden="true"></span>
+                <span class="nav-text">@Loc.T("nav.tickets")</span>
+            </NavLink>
+        </div>
+
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="friends">
+                <span class="bi bi-people-fill-nav-menu" aria-hidden="true"></span>
+                <span class="nav-text">@Loc.T("nav.friends")</span>
+            </NavLink>
+        </div>
+
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="profile">
+                <span class="bi bi-person-fill-nav-menu" aria-hidden="true"></span>
+                <span class="nav-text">@Loc.T("nav.profile")</span>
+            </NavLink>
+        </div>
+
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="settings">
+                <span class="bi bi-gear-fill-nav-menu" aria-hidden="true"></span>
+                <span class="nav-text">@Loc.T("nav.settings")</span>
+            </NavLink>
+        </div>
+
+        <div class="nav-item px-3 mt-auto">
+            @if (AuthState.IsLoggedIn)
+            {
+                <button class="nav-link text-danger" style="background:none; border:none; width:100%; text-align:left;" @onclick="ShowLogoutConfirm">
+                    <span class="bi bi-box-arrow-right-nav-menu" aria-hidden="true"></span>
+                    <span class="nav-text">@Loc.T("nav.logout")</span>
+                </button>
+            }
+            else
+            {
+                <NavLink class="nav-link" href="login">
+                    <span class="bi bi-person-fill-nav-menu" aria-hidden="true"></span>
+                    <span class="nav-text">@Loc.T("nav.login")</span>
+                </NavLink>
+            }
+        </div>
+    </nav>
+    </div>
+</div>
+
+@if (_showLogoutConfirm)
+{
+    <div class="logout-modal-backdrop" @onclick="CancelLogout">
+        <div class="logout-modal" @onclick:stopPropagation>
+            <h4>@Loc.T("nav.logoutConfirmTitle")</h4>
+            <p>@Loc.T("nav.logoutConfirmBody")</p>
+            <div class="d-flex justify-content-end gap-2 mt-4">
+                <button class="btn btn-secondary" @onclick="CancelLogout">@Loc.T("nav.logoutConfirmNo")</button>
+                <button class="btn btn-danger" @onclick="ConfirmLogout">@Loc.T("nav.logoutConfirmYes")</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Inject] private EventApp.Shared.Services.AuthState AuthState { get; set; } = default!;
+    [Inject] private Localizer Loc { get; set; } = default!;
+    [Inject] private NavigationManager NavigationManager { get; set; } = default!;
+
+    [Parameter] public EventCallback OnNavigate { get; set; }
+
+    private bool _showLogoutConfirm = false;
+
+    private Task NotifyNavigate() => OnNavigate.InvokeAsync();
+
+    protected override void OnInitialized()
+    {
+        AuthState.OnChange += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        AuthState.OnChange -= StateHasChanged;
+    }
+
+    private void ShowLogoutConfirm()
+    {
+        _showLogoutConfirm = true;
+    }
+
+    private void CancelLogout()
+    {
+        _showLogoutConfirm = false;
+    }
+
+    private async Task ConfirmLogout()
+    {
+        _showLogoutConfirm = false;
+        AuthState.CurrentUser = null;
+        AuthState.NotifyStateChanged();
+        await NotifyNavigate();
+        NavigationManager.NavigateTo("/login");
+    }
+}

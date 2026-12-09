@@ -1,0 +1,178 @@
+@page "/events/create"
+@using EventApp.Shared.Services
+@using EventApp.Shared.Models
+@using System.Globalization
+@inject IEventService EventService
+@inject ILocationProvider LocationProvider
+@inject AuthState AuthState
+@inject NavigationManager NavigationManager
+
+<PageTitle>Create event</PageTitle>
+
+<a href="/" class="btn btn-outline-primary btn-sm">&larr; Back to events</a>
+<h1 class="mt-3">Create an event</h1>
+
+@if (!AuthState.IsLoggedIn)
+{
+    <p>Please log in to create an event.</p>
+    <a href="/login" class="btn btn-primary">Go to Login</a>
+}
+else
+{
+    <div class="card mt-3">
+        <div class="card-body">
+            @if (!string.IsNullOrEmpty(_error))
+            {
+                <div class="alert alert-danger">@_error</div>
+            }
+
+            <div class="mb-3">
+                <label class="form-label" for="title">Title</label>
+                <input id="title" class="form-control" maxlength="120" @bind="_title" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label" for="desc">Description</label>
+                <textarea id="desc" class="form-control" rows="4" @bind="_description"></textarea>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label" for="date">Date &amp; time</label>
+                    <input id="date" type="datetime-local" class="form-control" @bind="_date" />
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label" for="cat">Category</label>
+                    <select id="cat" class="form-select" @bind="_category">
+                        @foreach (var c in Categories)
+                        {
+                            <option value="@c">@c</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label" for="cap">Capacity</label>
+                    <input id="cap" type="number" min="1" max="100000" class="form-control" @bind="_capacity" />
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label" for="loc">Venue / address</label>
+                <input id="loc" class="form-control" @bind="_location" />
+            </div>
+
+            <div class="row align-items-end">
+                <div class="col-6 col-md-3 mb-3">
+                    <label class="form-label" for="lat">Latitude</label>
+                    <input id="lat" class="form-control" @bind="_latitudeText" />
+                </div>
+                <div class="col-6 col-md-3 mb-3">
+                    <label class="form-label" for="lng">Longitude</label>
+                    <input id="lng" class="form-control" @bind="_longitudeText" />
+                </div>
+                <div class="col-md-6 mb-3">
+                    <button type="button" class="btn btn-outline-secondary" @onclick="UseMyLocationAsync" disabled="@_locating">
+                        @(_locating ? "Locating..." : "Use my current location")
+                    </button>
+                </div>
+            </div>
+            <p class="text-muted small">The coordinates place your event on the map. Stand at the venue and use your current location, or enter them by hand.</p>
+
+            <div class="mb-3">
+                <label class="form-label" for="img">Image link (optional)</label>
+                <input id="img" class="form-control" placeholder="https://..." @bind="_imageUrl" />
+            </div>
+
+            <button class="btn btn-primary" @onclick="SubmitAsync" disabled="@_saving">
+                @(_saving ? "Creating..." : "Create event")
+            </button>
+            <p class="text-muted small mt-2 mb-0">After creating it, open the event to invite your friends. They can reserve a spot until capacity is reached.</p>
+        </div>
+    </div>
+}
+
+@code {
+    private static readonly string[] Categories = { "Music", "Sports", "Arts & Theatre", "Film", "Community", "Miscellaneous" };
+
+    private string _title = "";
+    private string _description = "";
+    private DateTime _date = DateTime.Now.Date.AddDays(7).AddHours(19);
+    private string _category = "Miscellaneous";
+    private int _capacity = 50;
+    private string _location = "";
+    private string _latitudeText = "";
+    private string _longitudeText = "";
+    private string _imageUrl = "";
+    private string? _error;
+    private bool _saving;
+    private bool _locating;
+
+    private async Task UseMyLocationAsync()
+    {
+        _locating = true;
+        _error = null;
+        try
+        {
+            var loc = await LocationProvider.GetCurrentLocationAsync();
+            if (loc is { } l)
+            {
+                _latitudeText = l.Latitude.ToString("0.000000", CultureInfo.InvariantCulture);
+                _longitudeText = l.Longitude.ToString("0.000000", CultureInfo.InvariantCulture);
+            }
+            else
+            {
+                _error = "Couldn't get your location. Enter the coordinates by hand.";
+            }
+        }
+        finally
+        {
+            _locating = false;
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        _error = null;
+        if (!double.TryParse(_latitudeText.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var lat) ||
+            !double.TryParse(_longitudeText.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var lng))
+        {
+            _error = "Please set the event's location (latitude and longitude, e.g. 37.9838 and 23.7275).";
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            var result = await EventService.CreateEventAsync(new CreateEventRequest
+            {
+                UserId = AuthState.CurrentUser!.Id,
+                Title = _title,
+                Description = _description,
+                Date = _date,
+                Location = _location,
+                Category = _category,
+                Capacity = _capacity,
+                Latitude = lat,
+                Longitude = lng,
+                ImageUrl = _imageUrl
+            });
+
+            if (result.Success && result.Event != null)
+            {
+                NavigationManager.NavigateTo($"/events/{result.Event.Id}");
+            }
+            else
+            {
+                _error = result.Error ?? "Could not create the event.";
+            }
+        }
+        catch (Exception ex)
+        {
+            _error = $"Could not create the event: {ex.Message}";
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

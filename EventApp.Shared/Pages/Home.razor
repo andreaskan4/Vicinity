@@ -1,0 +1,429 @@
+@page "/"
+@implements IDisposable
+@using EventApp.Shared.Services
+@using EventApp.Shared.Services.Localization
+@using EventApp.Shared.Models
+@inject IEventService EventService
+@inject IFavoriteService FavoriteService
+@inject IReservationService ReservationService
+@inject ILocationProvider LocationProvider
+@inject AuthState AuthState
+@inject SearchState SearchState
+@inject Localizer Loc
+
+<PageTitle>Vicinity &mdash; Events Near You</PageTitle>
+
+@if (_loadError != null)
+{
+    <div class="alert alert-danger mt-3">
+        @Loc.T("home.loadError") @_loadError
+        <button class="btn btn-sm btn-outline-danger ms-2" @onclick="LoadEventsAsync">@Loc.T("home.retry")</button>
+    </div>
+}
+else if (_events == null || _locationResolving)
+{
+    <LoadingScreen Message="@Loc.T("home.loadingMessage")" />
+}
+else
+{
+    <div class="page-head">
+        <h1>@Loc.T("home.nearYou")</h1>
+        @if (AuthState.IsLoggedIn)
+        {
+            <a href="/events/create" class="btn btn-primary btn-sm create-link">+ @Loc.T("nav.create")</a>
+        }
+    </div>
+
+    <div class="home-toolbar">
+        <input type="search" class="form-control search-input" placeholder="@Loc.T("home.searchShort")"
+               @bind:get="SearchState.Query" @bind:set="SearchState.SetQuery" @bind:event="oninput" />
+        @if (AuthState.IsLoggedIn)
+        {
+            <button type="button" class="tool-btn tool-btn-map @(_mobileMapOpen ? "active" : "")" @onclick="ToggleMobileMap">@Loc.T("home.map")</button>
+        }
+        <a href="/calendar" class="tool-btn">@Loc.T("home.calendar")</a>
+    </div>
+
+    <div class="chip-row" role="group" aria-label="@Loc.T("home.filterByCategory")">
+        <button type="button" class="chip @(_selectedCategories.Count == 0 ? "active" : "")" @onclick="ClearCategories">@Loc.T("home.allCategories")</button>
+        @foreach (var category in _categories)
+        {
+            <button type="button" class="chip @(_selectedCategories.Contains(category) ? "active" : "")" @onclick="() => ToggleCategory(category)">@category</button>
+        }
+    </div>
+
+    @if (AuthState.IsLoggedIn && (_markers.Count > 0 || _mobileMapOpen))
+    {
+        <div class="card mb-3 map-card @(_mobileMapOpen ? "mobile-open" : "")">
+            <div class="card-body">
+                <h6 class="mb-2">@Loc.T("home.yourMap")</h6>
+                <p class="text-muted small mb-2">
+                    <span class="legend-dot" style="background:#f59e0b;"></span> @Loc.T("home.favorited")
+                    &nbsp;&nbsp;
+                    <span class="legend-dot" style="background:#10b981;"></span> @Loc.T("home.ticketPurchased")
+                </p>
+                <EventMap @ref="_mapRef" Markers="_markers" Height="280px" />
+            </div>
+        </div>
+    }
+
+    @if (_groups.Count == 0)
+    {
+        <p class="mt-4">@Loc.T("home.noEvents")</p>
+    }
+    else
+    {
+        <div class="event-grid">
+            @foreach (var group in _groups.Take(_visibleCount))
+            {
+                var selected = GetSelectedOccurrence(group);
+                (string Value, string Unit)? distance = _userLocation is { } userLoc ? ShortDistance(userLoc, group) : null;
+                <article class="event-card" @key="GroupKey(group)">
+                    <a class="event-card-media" href="/events/@selected.Id" tabindex="-1" aria-hidden="true">
+                        <EventImageCarousel Category="@group.Category" ImageUrl="@group.ImageUrl" Compact="true" />
+                        @if (distance is { } d)
+                        {
+                            <span class="route-bullet" title="@d.Value @d.Unit @Loc.T("home.distanceAway")"><b>@d.Value</b><small>@d.Unit</small></span>
+                        }
+                    </a>
+                    <div class="event-card-body @(distance != null ? "has-bullet" : "")">
+                        <div class="event-card-top">
+                            <a class="event-card-title" href="/events/@selected.Id">@group.Title</a>
+                            @if (AuthState.IsLoggedIn)
+                            {
+                                var isFavorite = _favoriteEventIds.Contains(selected.Id);
+                                <button class="btn btn-link p-0 favorite-toggle @(isFavorite ? "active" : "")"
+                                        title="@(isFavorite ? "Remove from favorites" : "Add to favorites")"
+                                        @onclick="() => ToggleFavoriteAsync(selected.Id)" disabled="@_togglingFavoriteIds.Contains(selected.Id)">
+                                    @(isFavorite ? "★" : "☆")
+                                </button>
+                            }
+                        </div>
+
+                        @if (group.Occurrences.Count > 1)
+                        {
+                            <div class="event-date-picker">
+                                @foreach (var occ in group.Occurrences)
+                                {
+                                    <button type="button" class="date-chip @(occ.Id == selected.Id ? "active" : "")"
+                                            @onclick="() => SelectOccurrence(group, occ)">
+                                        @occ.Date.ToString("MMM d")
+                                    </button>
+                                }
+                            </div>
+                        }
+
+                        <p class="event-card-when">@selected.Date.ToString("ddd d MMM · h:mm tt")</p>
+                        <p class="event-card-where">@group.Location</p>
+
+                        <div class="event-card-tags">
+                            <span class="badge bg-secondary">@group.Category</span>
+                            @if (selected.IsExternal) { <TicketmasterBadge /> }
+                            <EventStatusBadge Event="selected" ShowCapacity="true" />
+                        </div>
+                    </div>
+                </article>
+            }
+        </div>
+
+        @if (_visibleCount < _groups.Count)
+        {
+            <button type="button" class="btn btn-outline-primary show-more" @onclick="ShowMore">@Loc.T("home.showMore")</button>
+        }
+    }
+}
+
+@code {
+    private const int PageSize = 12;
+
+    private IEnumerable<Event>? _events;
+    private HashSet<string> _selectedCategories = new();
+
+    // Filtering/grouping/sorting is by far the most expensive thing this page does, so it's
+    // computed once per change (see Recompute) instead of on every render.
+    private List<EventGroup> _groups = new();
+    private List<string> _categories = new();
+    private List<MapMarker> _markers = new();
+    private int _visibleCount = PageSize;
+    private CancellationTokenSource? _searchCts;
+    private string? _loadError;
+    private HashSet<int> _favoriteEventIds = new();
+    private HashSet<int> _ticketedEventIds = new();
+    private readonly HashSet<int> _togglingFavoriteIds = new();
+    private EventMap? _mapRef;
+    private bool _mobileMapOpen;
+    private (double Latitude, double Longitude)? _userLocation;
+    private readonly Dictionary<(string Title, string Location), int> _selectedOccurrenceId = new();
+
+    // Shown by default for logged-out users, or as a fallback if a signed-in user's own
+    // SearchRadiusMiles preference (see Settings) hasn't been set for some reason. Matches
+    // User.SearchRadiusMiles's own default (a round 50km).
+    private const double DefaultNearbyRadiusMiles = 50 / 1.60934;
+
+    // Blocks the event grid from rendering until location resolution finishes (success,
+    // denial, or the geolocation call's own ~8s timeout - see vicinity.js). Without this gate,
+    // the grid would render once immediately with the unfiltered "everything ever synced"
+    // list, then again moments later scoped to nearby results, flashing the wrong region's
+    // events on screen for a second before the correct ones appear.
+    private bool _locationResolving = true;
+
+    protected override void OnInitialized()
+    {
+        SearchState.OnChange += OnSearchChanged;
+    }
+
+    // Debounced so typing doesn't re-filter the whole catalogue on every keystroke.
+    private async void OnSearchChanged()
+    {
+        _searchCts?.Cancel();
+        _searchCts = new CancellationTokenSource();
+        var token = _searchCts.Token;
+        try
+        {
+            await Task.Delay(200, token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+
+        await InvokeAsync(() =>
+        {
+            Recompute();
+            StateHasChanged();
+        });
+    }
+
+    private void Recompute()
+    {
+        _groups = FilterAndGroupEvents();
+        _categories = _events?.Select(ev => ev.Category).Distinct().OrderBy(c => c).ToList() ?? new List<string>();
+        _markers = GetMapMarkers();
+        _visibleCount = PageSize;
+    }
+
+    private void ShowMore() => _visibleCount += PageSize;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadEventsAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        // Only runs once the component is truly interactive (never during server-side
+        // prerendering), which is exactly when geolocation is actually available.
+        try
+        {
+            var location = await LocationProvider.GetCurrentLocationAsync();
+            if (location is not null)
+            {
+                _userLocation = location;
+                var radiusMiles = AuthState.CurrentUser?.SearchRadiusMiles ?? DefaultNearbyRadiusMiles;
+                await EventService.SyncNearbyEventsAsync(location.Value.Latitude, location.Value.Longitude, radiusMiles);
+                await LoadEventsAsync();
+            }
+        }
+        catch (Exception)
+        {
+            // Location denied/unavailable, or the sync request failed - keep showing
+            // whatever events were already loaded from the default sync.
+        }
+        finally
+        {
+            _locationResolving = false;
+            StateHasChanged();
+        }
+    }
+
+    private void ToggleCategory(string category)
+    {
+        if (!_selectedCategories.Remove(category))
+        {
+            _selectedCategories.Add(category);
+        }
+        Recompute();
+    }
+
+    private void ClearCategories()
+    {
+        _selectedCategories.Clear();
+        Recompute();
+    }
+
+    private void ToggleMobileMap()
+    {
+        _mobileMapOpen = !_mobileMapOpen;
+    }
+
+    public void Dispose()
+    {
+        SearchState.OnChange -= OnSearchChanged;
+        _searchCts?.Cancel();
+    }
+
+    private async Task LoadEventsAsync()
+    {
+        _loadError = null;
+        try
+        {
+            _events = await EventService.GetEventsAsync();
+
+            if (AuthState.CurrentUser != null)
+            {
+                var userId = AuthState.CurrentUser.Id;
+                _favoriteEventIds = (await FavoriteService.GetMyFavoriteEventIdsAsync(userId)).ToHashSet();
+
+                var reservations = await ReservationService.GetMyReservationsAsync(userId);
+                _ticketedEventIds = reservations
+                    .Where(r => r.Status == ReservationStatus.Confirmed)
+                    .Select(r => r.EventId)
+                    .ToHashSet();
+            }
+        }
+        catch (Exception ex)
+        {
+            _loadError = ex.Message;
+        }
+
+        Recompute();
+    }
+
+    private List<MapMarker> GetMapMarkers()
+    {
+        if (_events == null) return new List<MapMarker>();
+
+        var markers = new List<MapMarker>();
+        foreach (var ev in _events)
+        {
+            var isTicketed = _ticketedEventIds.Contains(ev.Id);
+            var isFavorited = _favoriteEventIds.Contains(ev.Id);
+            if (!isTicketed && !isFavorited) continue;
+
+            // A purchased ticket is the more definitive status, so it wins if an event is both favorited and ticketed.
+            var color = isTicketed ? "#10b981" : "#f59e0b";
+            markers.Add(new MapMarker { Lat = ev.Latitude, Lng = ev.Longitude, Color = color, Popup = ev.Title });
+        }
+        return markers;
+    }
+
+    private async Task ToggleFavoriteAsync(int eventId)
+    {
+        if (AuthState.CurrentUser == null || _togglingFavoriteIds.Contains(eventId)) return;
+
+        _togglingFavoriteIds.Add(eventId);
+        try
+        {
+            var isFavorited = await FavoriteService.ToggleFavoriteAsync(AuthState.CurrentUser.Id, eventId);
+            if (isFavorited) _favoriteEventIds.Add(eventId);
+            else _favoriteEventIds.Remove(eventId);
+
+            if (_mapRef != null)
+            {
+                _markers = GetMapMarkers();
+                await _mapRef.RefreshAsync(_markers);
+            }
+        }
+        catch (Exception)
+        {
+            // Non-critical - the star just won't flip this time; the user can retry the click.
+        }
+        finally
+        {
+            _togglingFavoriteIds.Remove(eventId);
+        }
+    }
+
+    private List<Event> FilterEvents()
+    {
+        if (_events == null) return new List<Event>();
+
+        var query = _events.AsEnumerable();
+
+        // The Events table accumulates results from every sync ever run (the initial broad
+        // countryCode=US sync at startup, plus every distinct location any user has searched
+        // from), so once we actually know where the user is, only show what's nearby instead
+        // of everything ever synced.
+        if (_userLocation is { } location)
+        {
+            var radiusMiles = AuthState.CurrentUser?.SearchRadiusMiles ?? DefaultNearbyRadiusMiles;
+            query = query.Where(ev => DistanceMiles(location.Latitude, location.Longitude, ev.Latitude, ev.Longitude) <= radiusMiles);
+        }
+
+        if (_selectedCategories.Count > 0)
+        {
+            query = query.Where(ev => _selectedCategories.Contains(ev.Category));
+        }
+
+        if (!string.IsNullOrWhiteSpace(SearchState.Query))
+        {
+            query = query.Where(ev =>
+                ev.Title.Contains(SearchState.Query, StringComparison.OrdinalIgnoreCase) ||
+                ev.Location.Contains(SearchState.Query, StringComparison.OrdinalIgnoreCase) ||
+                ev.Category.Contains(SearchState.Query, StringComparison.OrdinalIgnoreCase)
+            );
+        }
+
+        return query.ToList();
+    }
+
+    private List<EventGroup> FilterAndGroupEvents()
+    {
+        var groups = EventGrouping.Group(FilterEvents());
+
+        // Once we know where the user is, show the closest shows first instead of leaving
+        // them in whatever order they happen to have synced/been grouped in. Same-distance
+        // groups (e.g. missing venue coordinates) fall back to soonest-first.
+        if (_userLocation is { } location)
+        {
+            return groups
+                .OrderBy(g => DistanceMiles(location.Latitude, location.Longitude, g.Latitude, g.Longitude))
+                .ThenBy(g => g.Occurrences[0].Date)
+                .ToList();
+        }
+
+        return groups;
+    }
+
+    private static (string Title, string Location) GroupKey(EventGroup group) =>
+        (group.Title.Trim().ToLowerInvariant(), group.Location.Trim().ToLowerInvariant());
+
+    private Event GetSelectedOccurrence(EventGroup group)
+    {
+        if (_selectedOccurrenceId.TryGetValue(GroupKey(group), out var id))
+        {
+            var match = group.Occurrences.FirstOrDefault(o => o.Id == id);
+            if (match != null) return match;
+        }
+        return group.Occurrences[0];
+    }
+
+    private void SelectOccurrence(EventGroup group, Event occurrence)
+    {
+        _selectedOccurrenceId[GroupKey(group)] = occurrence.Id;
+    }
+
+    private static double DistanceMiles(double lat1, double lon1, double lat2, double lon2)
+    {
+        const double earthRadiusMiles = 3958.8;
+        var dLat = ToRadians(lat2 - lat1);
+        var dLon = ToRadians(lon2 - lon1);
+        var a = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) +
+                Math.Cos(ToRadians(lat1)) * Math.Cos(ToRadians(lat2)) *
+                Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
+        var c = 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
+        return earthRadiusMiles * c;
+    }
+
+    private static double ToRadians(double degrees) => degrees * Math.PI / 180;
+
+    private (string Value, string Unit) ShortDistance((double Latitude, double Longitude) userLocation, EventGroup group)
+    {
+        var miles = DistanceMiles(userLocation.Latitude, userLocation.Longitude, group.Latitude, group.Longitude);
+        var useKm = AuthState.CurrentUser?.DistanceUnit == "km";
+        var value = useKm ? miles * 1.60934 : miles;
+        return (value < 10 ? value.ToString("0.0") : value.ToString("0"), useKm ? "km" : "mi");
+    }
+}

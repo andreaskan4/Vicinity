@@ -1,0 +1,380 @@
+@page "/events/{Id:int}"
+@implements IDisposable
+@using EventApp.Shared.Services
+@using EventApp.Shared.Models
+@inject IEventService EventService
+@inject IReservationService ReservationService
+@inject IFavoriteService FavoriteService
+@inject IFriendService FriendService
+@inject IInvitationService InvitationService
+@inject AuthState AuthState
+@inject NavigationManager NavigationManager
+
+<PageTitle>@(_event?.Title ?? "Event")</PageTitle>
+
+<a href="/" class="btn btn-outline-primary btn-sm back-to-events-btn">&larr; Back to events</a>
+
+@if (_loadError != null)
+{
+    <div class="alert alert-danger mt-2">
+        Couldn't load this event: @_loadError
+        <button class="btn btn-sm btn-outline-danger ms-2" @onclick="LoadEventAsync">Retry</button>
+    </div>
+}
+else if (_loading)
+{
+    <div class="card mt-2">
+        <div class="card-body">
+            <div class="skeleton-block skeleton-image mb-3"></div>
+            <div class="skeleton-block skeleton-line mb-2" style="width:20%;"></div>
+            <div class="skeleton-block skeleton-line mb-2" style="width:60%;height:1.5rem;"></div>
+            <div class="skeleton-block skeleton-line mb-3" style="width:35%;"></div>
+            <div class="skeleton-block skeleton-line mb-2" style="width:100%;"></div>
+            <div class="skeleton-block skeleton-line" style="width:80%;"></div>
+        </div>
+    </div>
+}
+else if (_event == null)
+{
+    <p>Event not found.</p>
+}
+else
+{
+    <div class="card mt-2">
+        <div class="card-body">
+            <EventImageCarousel Category="@_event.Category" ImageUrl="@(_group?.ImageUrl ?? _event.ImageUrl)" />
+
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                <div>
+                    <span class="badge bg-secondary mb-2">@_event.Category</span>
+                    <h1 class="h3 d-flex align-items-center gap-2">
+                        @_event.Title
+                        @if (AuthState.IsLoggedIn)
+                        {
+                            <button class="btn btn-link p-0 favorite-toggle @(_isFavorited ? "active" : "")"
+                                    title="@(_isFavorited ? "Remove from favorites" : "Add to favorites")"
+                                    @onclick="ToggleFavoriteAsync" disabled="@_isTogglingFavorite">
+                                @(_isFavorited ? "★" : "☆")
+                            </button>
+                        }
+                    </h1>
+                    @if (_siblingOccurrences.Count > 1)
+                    {
+                        <div class="event-date-picker mb-1">
+                            @foreach (var occ in _siblingOccurrences)
+                            {
+                                <button type="button" class="date-chip @(occ.Id == _event.Id ? "active" : "")"
+                                        @onclick='() => NavigationManager.NavigateTo($"/events/{occ.Id}")'>
+                                    @occ.Date.ToString("MMM d")
+                                </button>
+                            }
+                        </div>
+                        <h6 class="text-muted">@_event.Location</h6>
+                    }
+                    else
+                    {
+                        <h6 class="text-muted">@_event.Date.ToString("dddd, MMMM d, yyyy") &middot; @_event.Location</h6>
+                    }
+                </div>
+                <EventStatusBadge Event="_event" Large="true" ShowCapacity="true" />
+            </div>
+
+            <p class="mt-3">@(string.IsNullOrWhiteSpace(_group?.Description) ? _event.Description : _group!.Description)</p>
+
+            <button type="button" class="btn btn-outline-primary btn-sm mobile-show-map-btn @(_mobileMapOpen ? "active" : "")" @onclick="ToggleMobileMap">
+                @(_mobileMapOpen ? "Hide Map" : "Show Map")
+            </button>
+
+            <div class="map-card @(_mobileMapOpen ? "mobile-open" : "")">
+                <EventMap @ref="_mapRef" Markers="GetMapMarkers()" Height="250px" />
+            </div>
+
+            @if (!string.IsNullOrEmpty(_message))
+            {
+                <div class="alert @(_messageIsError ? "alert-danger" : "alert-success") mt-3">@_message</div>
+            }
+
+            @if (_event.IsExternal)
+            {
+                <div class="alert alert-light border mt-3 d-flex align-items-center gap-2 flex-wrap">
+                    <TicketmasterBadge />
+                    <span class="small">Tickets for this event are sold by Ticketmaster. You'll complete your purchase on their site.</span>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                    @if (!string.IsNullOrWhiteSpace(_event.TicketUrl) && _event.SaleStatus is not ("canceled" or "postponed"))
+                    {
+                        <a href="@_event.TicketUrl" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Buy tickets on Ticketmaster</a>
+                    }
+                </div>
+            }
+            else if (AuthState.IsLoggedIn)
+            {
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                    <button class="btn btn-primary" @onclick="HandleReserve" disabled="@(_isReserving || !_event.IsBookable)">
+                        @if (_isReserving) { <span>Reserving...</span> }
+                        else if (!_event.IsBookable) { <span>Unavailable</span> }
+                        else { <span>Reserve Ticket</span> }
+                    </button>
+                    <a href="/tickets" class="btn btn-outline-primary">View My Tickets</a>
+                </div>
+            }
+            else
+            {
+                <div class="mt-3">
+                    <a href="/login" class="btn btn-primary">Log in to reserve a ticket</a>
+                </div>
+            }
+        </div>
+    </div>
+
+    @if (AuthState.IsLoggedIn)
+    {
+        <div class="card mt-3">
+            <div class="card-body">
+                <h6 class="mb-2">@(_event.IsExternal ? "Invite a Friend" : "Invite or Gift a Ticket to a Friend")</h6>
+
+                @if (!string.IsNullOrEmpty(_friendActionMessage))
+                {
+                    <div class="alert @(_friendActionIsError ? "alert-danger" : "alert-success") py-2">@_friendActionMessage</div>
+                }
+
+                @if (!_friends.Any())
+                {
+                    <p class="text-muted small mb-0">You don't have any friends yet. <a href="/friends">Add some friends</a> to invite them or gift them tickets.</p>
+                }
+                else
+                {
+                    <ul class="list-group list-group-flush">
+                        @foreach (var summary in _friends)
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                <span>@summary.Friend.Name</span>
+                                <span class="d-flex gap-2">
+                                    <button class="btn btn-outline-primary btn-sm" @onclick="() => InviteFriendAsync(summary.Friend.Id)" disabled="@_invitingFriendIds.Contains(summary.Friend.Id)">
+                                        Invite
+                                    </button>
+                                    @if (!_event.IsExternal)
+                                    {
+                                    <button class="btn btn-outline-success btn-sm" @onclick="() => GiftTicketAsync(summary.Friend.Id)" disabled="@(_giftingFriendIds.Contains(summary.Friend.Id) || !_event.IsBookable)">
+                                        Gift Ticket
+                                    </button>
+                                    }
+                                </span>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    }
+}
+
+@code {
+    private EventGroup? _group;
+    [Parameter] public int Id { get; set; }
+
+    private Event? _event;
+    private bool _loading = true;
+    private bool _isReserving;
+    private string? _message;
+    private bool _messageIsError;
+    private string? _loadError;
+
+    private bool _isFavorited;
+    private bool _isTogglingFavorite;
+    private bool _hasTicket;
+    private bool _mobileMapOpen;
+    private EventMap? _mapRef;
+
+    private List<Event> _siblingOccurrences = new();
+    private List<FriendSummary> _friends = new();
+    private readonly HashSet<int> _invitingFriendIds = new();
+    private readonly HashSet<int> _giftingFriendIds = new();
+    private string? _friendActionMessage;
+    private bool _friendActionIsError;
+
+    protected override void OnInitialized()
+    {
+        AuthState.OnChange += StateHasChanged;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await LoadEventAsync();
+    }
+
+    private async Task LoadEventAsync()
+    {
+        _loading = true;
+        _loadError = null;
+        try
+        {
+            _event = await EventService.GetEventAsync(Id);
+
+            if (_event != null)
+            {
+                var allEvents = await EventService.GetOccurrencesAsync(Id);
+                _group = EventGrouping.Group(allEvents).FirstOrDefault(g => g.Occurrences.Any(o => o.Id == _event.Id));
+                _siblingOccurrences = _group?.Occurrences ?? new List<Event> { _event };
+            }
+
+            if (_event != null && AuthState.CurrentUser != null)
+            {
+                var userId = AuthState.CurrentUser.Id;
+
+                var favoriteIds = await FavoriteService.GetMyFavoriteEventIdsAsync(userId);
+                _isFavorited = favoriteIds.Contains(_event.Id);
+
+                var reservations = await ReservationService.GetMyReservationsAsync(userId);
+                _hasTicket = reservations.Any(r => r.EventId == _event.Id && r.Status == ReservationStatus.Confirmed);
+
+                _friends = (await FriendService.GetFriendsAsync(userId)).ToList();
+            }
+        }
+        catch (Exception ex)
+        {
+            _loadError = ex.Message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void ToggleMobileMap()
+    {
+        _mobileMapOpen = !_mobileMapOpen;
+    }
+
+    private List<MapMarker> GetMapMarkers()
+    {
+        if (_event == null) return new List<MapMarker>();
+
+        var color = _isFavorited ? "#f59e0b" : _hasTicket ? "#10b981" : "#4f46e5";
+        return new List<MapMarker>
+        {
+            new MapMarker { Lat = _event.Latitude, Lng = _event.Longitude, Color = color, Popup = _event.Title }
+        };
+    }
+
+    private async Task ToggleFavoriteAsync()
+    {
+        if (AuthState.CurrentUser == null || _event == null) return;
+
+        _isTogglingFavorite = true;
+        try
+        {
+            _isFavorited = await FavoriteService.ToggleFavoriteAsync(AuthState.CurrentUser.Id, _event.Id);
+            if (_mapRef != null)
+            {
+                await _mapRef.RefreshAsync(GetMapMarkers());
+            }
+        }
+        catch (Exception ex)
+        {
+            _message = $"Couldn't update favorite: {ex.Message}";
+            _messageIsError = true;
+        }
+        finally
+        {
+            _isTogglingFavorite = false;
+        }
+    }
+
+    private async Task HandleReserve()
+    {
+        if (AuthState.CurrentUser == null || _event == null) return;
+
+        _isReserving = true;
+        _message = null;
+
+        try
+        {
+            var result = await ReservationService.ReserveAsync(AuthState.CurrentUser.Id, _event.Id);
+
+            if (result.Success)
+            {
+                _message = "You're all set! Your ticket has been reserved.";
+                _messageIsError = false;
+                _hasTicket = true;
+                if (_event.AvailableTickets > 0) _event.AvailableTickets--;
+                if (_mapRef != null)
+                {
+                    await _mapRef.RefreshAsync(GetMapMarkers());
+                }
+            }
+            else
+            {
+                _message = result.Error ?? "Could not complete your reservation.";
+                _messageIsError = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            _message = $"Couldn't reach the server: {ex.Message}";
+            _messageIsError = true;
+        }
+        finally
+        {
+            _isReserving = false;
+        }
+    }
+
+    private async Task InviteFriendAsync(int friendId)
+    {
+        if (AuthState.CurrentUser == null || _event == null) return;
+
+        _invitingFriendIds.Add(friendId);
+        try
+        {
+            var result = await InvitationService.InviteFriendAsync(AuthState.CurrentUser.Id, friendId, _event.Id);
+            _friendActionMessage = result.Success ? "Invitation sent!" : (result.Error ?? "Could not send invitation.");
+            _friendActionIsError = !result.Success;
+        }
+        catch (Exception ex)
+        {
+            _friendActionMessage = $"Couldn't reach the server: {ex.Message}";
+            _friendActionIsError = true;
+        }
+        finally
+        {
+            _invitingFriendIds.Remove(friendId);
+        }
+    }
+
+    private async Task GiftTicketAsync(int friendId)
+    {
+        if (AuthState.CurrentUser == null || _event == null) return;
+
+        _giftingFriendIds.Add(friendId);
+        try
+        {
+            var result = await ReservationService.GiftTicketAsync(AuthState.CurrentUser.Id, friendId, _event.Id);
+            if (result.Success)
+            {
+                _friendActionMessage = "Ticket gifted!";
+                _friendActionIsError = false;
+                if (_event.AvailableTickets > 0) _event.AvailableTickets--;
+            }
+            else
+            {
+                _friendActionMessage = result.Error ?? "Could not gift this ticket.";
+                _friendActionIsError = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            _friendActionMessage = $"Couldn't reach the server: {ex.Message}";
+            _friendActionIsError = true;
+        }
+        finally
+        {
+            _giftingFriendIds.Remove(friendId);
+        }
+    }
+
+    public void Dispose()
+    {
+        AuthState.OnChange -= StateHasChanged;
+    }
+}

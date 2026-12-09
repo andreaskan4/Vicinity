@@ -1,0 +1,47 @@
+# Build results
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+out/
+
+# .NET / MSBuild
+*.user
+*.userosscache
+*.sln.docstates
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# Rider / ReSharper
+.idea/
+*.sln.iml
+
+# VS Code
+.vscode/
+
+# MAUI / mobile
+*.apk
+*.aab
+*.ipa
+*.appx
+*.appxbundle
+*.msix
+
+# Local databases
+*.db
+*.db-shm
+*.db-wal
+
+# Ticketmaster key bundled into the MAUI app package for on-device use (Android/iOS can't
+# reach the desktop User Secrets store) - never commit real key values.
+EventApp/Resources/Raw/appsettings.Local.json
+
+# OS files
+.DS_Store
+Thumbs.db

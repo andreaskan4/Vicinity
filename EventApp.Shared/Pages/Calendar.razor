@@ -1,0 +1,227 @@
+@page "/calendar"
+@using EventApp.Shared.Services
+@using EventApp.Shared.Models
+@inject IEventService EventService
+@inject IFavoriteService FavoriteService
+@inject IReservationService ReservationService
+@inject AuthState AuthState
+@inject NavigationManager NavigationManager
+
+<PageTitle>Calendar</PageTitle>
+
+<a href="/" class="btn btn-outline-primary btn-sm back-to-events-btn">&larr; Back to events</a>
+
+<h1>Calendar</h1>
+
+@if (!AuthState.IsLoggedIn)
+{
+    <p>Please log in to see your reserved and favorited events.</p>
+    <button class="btn btn-primary" @onclick='() => NavigationManager.NavigateTo("/login")'>Go to Login</button>
+}
+else if (_loadError != null)
+{
+    <div class="alert alert-danger mt-3">
+        Couldn't load your calendar: @_loadError
+        <button class="btn btn-sm btn-outline-danger ms-2" @onclick="LoadAsync">Retry</button>
+    </div>
+}
+else if (_loading)
+{
+    <p><em>Loading calendar...</em></p>
+}
+else
+{
+    <div class="d-flex justify-content-between align-items-center mt-3 mb-2">
+        <button class="btn btn-outline-secondary btn-sm" @onclick="PrevMonth">&larr;</button>
+        <h5 class="mb-0">@_currentMonth.ToString("MMMM yyyy")</h5>
+        <button class="btn btn-outline-secondary btn-sm" @onclick="NextMonth">&rarr;</button>
+    </div>
+
+    <div class="d-flex gap-3 mb-3 calendar-legend">
+        <label class="d-flex align-items-center gap-1 mb-0">
+            <input type="checkbox" @bind="_showReserved" />
+            <span class="legend-dot" style="background:#10b981;"></span> Reserved
+        </label>
+        <label class="d-flex align-items-center gap-1 mb-0">
+            <input type="checkbox" @bind="_showFavorited" />
+            <span class="legend-dot" style="background:#f59e0b;"></span> Favorited
+        </label>
+    </div>
+
+    <div class="calendar-grid">
+        @foreach (var dayLabel in _weekdayLabels)
+        {
+            <div class="calendar-weekday">@dayLabel</div>
+        }
+        @foreach (var day in GetMonthGridDays())
+        {
+            @if (day == null)
+            {
+                <div class="calendar-day calendar-day-empty"></div>
+            }
+            else
+            {
+                var date = day.Value;
+                var entries = GetVisibleEntries(date);
+                <div class="calendar-day @(date == _selectedDate ? "selected" : "") @(date == _today ? "today" : "")" @onclick="() => SelectDate(date)">
+                    <span class="calendar-day-number">@date.Day</span>
+                    <span class="calendar-day-dots">
+                        @if (entries.Any(e => e.IsFavorited))
+                        {
+                            <span class="calendar-dot" style="background:#f59e0b;"></span>
+                        }
+                        @if (entries.Any(e => e.IsReserved))
+                        {
+                            <span class="calendar-dot" style="background:#10b981;"></span>
+                        }
+                    </span>
+                </div>
+            }
+        }
+    </div>
+
+    @if (_selectedDate != null)
+    {
+        var dayEntries = GetVisibleEntries(_selectedDate.Value);
+        <h6 class="mt-4">@_selectedDate.Value.ToString("dddd, MMMM d, yyyy")</h6>
+        @if (!dayEntries.Any())
+        {
+            <p class="text-muted">No events on this day.</p>
+        }
+        else
+        {
+            <ul class="list-group">
+                @foreach (var entry in dayEntries)
+                {
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>
+                            @if (entry.IsFavorited)
+                            {
+                                <span class="legend-dot" style="background:#f59e0b;"></span>
+                            }
+                            @if (entry.IsReserved)
+                            {
+                                <span class="legend-dot" style="background:#10b981;"></span>
+                            }
+                            @entry.Title <small class="text-muted">(@entry.Category)</small>
+                        </span>
+                        <a href="/events/@entry.EventId" class="btn btn-outline-primary btn-sm">View</a>
+                    </li>
+                }
+            </ul>
+        }
+    }
+}
+
+@code {
+    private record CalendarEntry(int EventId, string Title, string Category, bool IsReserved, bool IsFavorited);
+
+    private static readonly string[] _weekdayLabels = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" };
+
+    private Dictionary<DateOnly, List<CalendarEntry>> _entriesByDate = new();
+    private DateOnly _today;
+    private DateOnly _currentMonth;
+    private DateOnly? _selectedDate;
+    private bool _showReserved = true;
+    private bool _showFavorited = true;
+    private bool _loading = true;
+    private string? _loadError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _today = DateOnly.FromDateTime(DateTime.Today);
+        _currentMonth = new DateOnly(_today.Year, _today.Month, 1);
+
+        if (AuthState.IsLoggedIn)
+        {
+            await LoadAsync();
+        }
+        else
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        if (AuthState.CurrentUser == null) return;
+
+        _loading = true;
+        _loadError = null;
+        try
+        {
+            var userId = AuthState.CurrentUser.Id;
+
+            var events = await EventService.GetEventsAsync();
+            var eventsById = events.ToDictionary(ev => ev.Id);
+
+            var favoriteIds = (await FavoriteService.GetMyFavoriteEventIdsAsync(userId)).ToHashSet();
+
+            var reservations = await ReservationService.GetMyReservationsAsync(userId);
+            var reservedIds = reservations
+                .Where(r => r.Status == ReservationStatus.Confirmed)
+                .Select(r => r.EventId)
+                .ToHashSet();
+
+            var relevantIds = favoriteIds.Union(reservedIds);
+
+            _entriesByDate = relevantIds
+                .Where(eventsById.ContainsKey)
+                .Select(id =>
+                {
+                    var ev = eventsById[id];
+                    return (Date: DateOnly.FromDateTime(ev.Date), Entry: new CalendarEntry(ev.Id, ev.Title, ev.Category, reservedIds.Contains(id), favoriteIds.Contains(id)));
+                })
+                .GroupBy(x => x.Date)
+                .ToDictionary(g => g.Key, g => g.Select(x => x.Entry).ToList());
+        }
+        catch (Exception ex)
+        {
+            _loadError = ex.Message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private List<DateOnly?> GetMonthGridDays()
+    {
+        var daysInMonth = DateTime.DaysInMonth(_currentMonth.Year, _currentMonth.Month);
+        var leadingBlanks = ((int)_currentMonth.DayOfWeek + 6) % 7; // Monday-first grid
+
+        var days = new List<DateOnly?>();
+        for (var i = 0; i < leadingBlanks; i++)
+        {
+            days.Add(null);
+        }
+        for (var d = 1; d <= daysInMonth; d++)
+        {
+            days.Add(new DateOnly(_currentMonth.Year, _currentMonth.Month, d));
+        }
+        return days;
+    }
+
+    private List<CalendarEntry> GetVisibleEntries(DateOnly date)
+    {
+        if (!_entriesByDate.TryGetValue(date, out var entries)) return new List<CalendarEntry>();
+        return entries.Where(e => (e.IsReserved && _showReserved) || (e.IsFavorited && _showFavorited)).ToList();
+    }
+
+    private void SelectDate(DateOnly date)
+    {
+        _selectedDate = date;
+    }
+
+    private void PrevMonth()
+    {
+        _currentMonth = _currentMonth.AddMonths(-1);
+        _selectedDate = null;
+    }
+
+    private void NextMonth()
+    {
+        _currentMonth = _currentMonth.AddMonths(1);
+        _selectedDate = null;
+    }
+}

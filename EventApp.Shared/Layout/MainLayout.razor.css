@@ -1,0 +1,205 @@
+.page {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    /* Without this, a page shorter than the viewport (e.g. Settings) leaves its box shorter
+       than the screen, and the light `body` background (theme-dark is scoped to .page, not
+       body) shows through below it instead of the dark one. */
+    min-height: 100vh;
+    /* Belongs here rather than on html/body: setting overflow-x there forces overflow-y to
+       compute as `auto` too (any CSS overflow spec mixing visible/non-visible axes does this),
+       which turns <body> into its own scroll container and breaks position:sticky on .top-row
+       (it started sticking to nothing, since it was no longer sticking to the real viewport).
+       .page sits flush at the document's top with no offset, so its scrollport is visually
+       identical to the viewport - same horizontal-scroll fix, without that side effect. */
+    overflow-x: hidden;
+}
+
+main {
+    flex: 1;
+    min-width: 0;
+}
+
+.sidebar {
+    background-image: linear-gradient(180deg, #312e81 0%, #6d28d9 100%);
+}
+
+/* Hidden by default; only shown (as an overlay) behind the mobile drawer, see below. */
+.sidebar-backdrop {
+    display: none;
+}
+
+.topbar-brand {
+    display: none;
+    text-decoration: none;
+    margin-left: 1rem;
+}
+
+.topbar-brand-logo {
+    height: 2.5rem;
+    width: auto;
+    display: block;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.35));
+}
+
+.sidebar-toggler {
+    flex-shrink: 0;
+}
+
+/* Search/Settings header icons only exist on mobile (desktop already has the hero search
+   box and reaches Settings via the sidebar) - hidden by default, shown in the mobile media
+   query below. */
+.header-icon-btn {
+    display: none;
+    flex-shrink: 0;
+    width: 1.75rem;
+    height: 1.75rem;
+    border: none;
+    background-color: transparent;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 1.15rem;
+    border-radius: 999px;
+}
+
+.header-icon-btn:hover {
+    background-color: var(--vcnty-primary-soft);
+}
+
+.bi-search-header {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%234f46e5' class='bi bi-search' viewBox='0 0 16 16'%3E%3Cpath d='M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z'/%3E%3C/svg%3E");
+}
+
+.bi-gear-header {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%234f46e5' class='bi bi-gear-fill' viewBox='0 0 16 16'%3E%3Cpath d='M9.405 1.05c-.413-1.4-2.397-1.4-2.81 0l-.1.34a1.464 1.464 0 0 1-2.105.872l-.31-.17c-1.283-.698-2.686.705-1.987 1.987l.169.311c.446.82.023 1.841-.872 2.105l-.34.1c-1.4.413-1.4 2.397 0 2.81l.34.1a1.464 1.464 0 0 1 .872 2.105l-.17.31c-.698 1.283.705 2.686 1.987 1.987l.311-.169a1.464 1.464 0 0 1 2.105.872l.1.34c.413 1.4 2.397 1.4 2.81 0l.1-.34a1.464 1.464 0 0 1 2.105-.872l.31.17c1.283.698 2.686-.705 1.987-1.987l-.169-.311a1.464 1.464 0 0 1 .872-2.105l.34-.1c1.4-.413 1.4-2.397 0-2.81l-.34-.1a1.464 1.464 0 0 1-.872-2.105l.17-.31c.698-1.283-.705-2.686-1.987-1.987l-.311.169a1.464 1.464 0 0 1-2.105-.872l-.1-.34zM8 10.93a2.929 2.929 0 1 1 0-5.86 2.929 2.929 0 0 1 0 5.858z'/%3E%3C/svg%3E");
+}
+
+.header-search-input {
+    display: none;
+}
+
+.top-row {
+    background-color: var(--vcnty-surface);
+    border-bottom: 1px solid var(--vcnty-border);
+    justify-content: flex-end;
+    height: 3.5rem;
+    display: flex;
+    align-items: center;
+    /* Stays pinned at the top on every breakpoint (previously only on desktop), so it's
+       always reachable while scrolling instead of disappearing off-screen. */
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+}
+
+    .top-row ::deep a, .top-row ::deep .btn-link {
+        white-space: nowrap;
+        margin-left: 1.5rem;
+        text-decoration: none;
+    }
+
+    .top-row ::deep a:hover, .top-row ::deep .btn-link:hover {
+        text-decoration: underline;
+    }
+
+/* ===== Phones: navigation lives in the bottom tab bar (BottomNav), so the drawer and its
+   slide animation are gone entirely - one less layer for a low-end phone to composite. The header
+   is a purple bar with the brand on the left and Settings on the right. ===== */
+@media (max-width: 640.98px) {
+    .top-row {
+        justify-content: space-between;
+        background-color: transparent;
+        background-image: linear-gradient(90deg, #312e81 0%, #6d28d9 100%);
+        border-bottom-color: transparent;
+    }
+
+    .top-row ::deep a, .top-row ::deep .btn-link {
+        margin-left: 0;
+    }
+
+    .sidebar, .sidebar-backdrop, .sidebar-toggler, .header-search-input, .bi-search-header {
+        display: none !important;
+    }
+
+    .topbar-brand {
+        display: inline-flex;
+        align-items: center;
+        margin-left: 0;
+    }
+
+    .header-icon-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.75rem;
+        height: 2.75rem;
+    }
+
+    .header-icon-btn:hover {
+        background-color: rgba(255, 255, 255, 0.15);
+    }
+
+    .bi-gear-header {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='white' class='bi bi-gear-fill' viewBox='0 0 16 16'%3E%3Cpath d='M9.405 1.05c-.413-1.4-2.397-1.4-2.81 0l-.1.34a1.464 1.464 0 0 1-2.105.872l-.31-.17c-1.283-.698-2.686.705-1.987 1.987l.169.311c.446.82.023 1.841-.872 2.105l-.34.1c-1.4.413-1.4 2.397 0 2.81l.34.1a1.464 1.464 0 0 1 .872 2.105l-.17.31c-.698 1.283.705 2.686 1.987 1.987l.311-.169a1.464 1.464 0 0 1 2.105.872l.1.34c.413 1.4 2.397 1.4 2.81 0l.1-.34a1.464 1.464 0 0 1 2.105-.872l.31.17c1.283.698 2.686-.705 1.987-1.987l-.169-.311a1.464 1.464 0 0 1 .872-2.105l.34-.1c1.4-.413 1.4-2.397 0-2.81l-.34-.1a1.464 1.464 0 0 1-.872-2.105l.17-.31c.698-1.283-.705-2.686-1.987-1.987l-.311.169a1.464 1.464 0 0 1-2.105-.872l-.1-.34zM8 10.93a2.929 2.929 0 1 1 0-5.86 2.929 2.929 0 0 1 0 5.858z'/%3E%3C/svg%3E");
+    }
+}
+
+/* ===== Desktop: the sidebar is pinned to the viewport's left edge and stays there
+   regardless of scrolling; toggling it collapses its width to 0 (rather than a partial
+   icon rail), so opening it grows the panel from the pinned left edge out to the right. ===== */
+@media (min-width: 641px) {
+    /* The sidebar is `position: fixed` (not `sticky`) so it holds a genuinely fixed place in
+       the viewport regardless of how tall the page content is or how far it's scrolled -
+       sticky only pins within its nearest scroll-container ancestor's own box, which isn't
+       reliable here since .page (see .page's overflow-x comment above) is itself that
+       ancestor. Being fixed takes it out of flow, so `main` below carries a matching
+       margin-left to reserve its space instead of relying on flexbox for that. */
+    .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 250px;
+        height: 100vh;
+        z-index: 1030;
+        transition: width 0.3s ease;
+    }
+
+    .sidebar:not(.open) {
+        width: 0;
+    }
+
+    main {
+        margin-left: 250px;
+        transition: margin-left 0.3s ease;
+    }
+
+    .sidebar:not(.open) ~ main {
+        margin-left: 0;
+    }
+
+    .top-row, article {
+        padding-left: 2rem !important;
+        padding-right: 1.5rem !important;
+    }
+}
+
+#blazor-error-ui {
+    color-scheme: light only;
+    background: lightyellow;
+    bottom: 0;
+    box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
+    box-sizing: border-box;
+    display: none;
+    left: 0;
+    padding: 0.6rem 1.25rem 0.7rem 1.25rem;
+    position: fixed;
+    width: 100%;
+    z-index: 1000;
+}
+
+    #blazor-error-ui .dismiss {
+        cursor: pointer;
+        position: absolute;
+        right: 0.75rem;
+        top: 0.5rem;
+    }

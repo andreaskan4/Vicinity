@@ -1,0 +1,47 @@
+@implements IDisposable
+@using EventApp.Shared.Services.Localization
+@inject NavigationManager Nav
+@inject Localizer Loc
+
+@if (!IsAuthPage())
+{
+    <nav class="bottom-nav" aria-label="Main">
+        <NavLink href="" Match="NavLinkMatch.All">
+            <span class="bn-icon"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 14.5v-3.505c0-.245.25-.495.5-.495h2c.25 0 .5.25.5.5v3.5a.5.5 0 0 0 .5.5h4a.5.5 0 0 0 .5-.5v-7a.5.5 0 0 0-.146-.354L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293L8.354 1.146a.5.5 0 0 0-.708 0l-6 6A.5.5 0 0 0 1.5 7.5v7a.5.5 0 0 0 .5.5h4a.5.5 0 0 0 .5-.5Z"/></svg></span>
+            <span>@Loc.T("nav.home")</span>
+        </NavLink>
+        <NavLink href="tickets">
+            <span class="bn-icon"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M0 4.5A1.5 1.5 0 0 1 1.5 3h13A1.5 1.5 0 0 1 16 4.5V6a.5.5 0 0 1-.5.5 1.5 1.5 0 0 0 0 3 .5.5 0 0 1 .5.5v1.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 0 11.5V10a.5.5 0 0 1 .5-.5 1.5 1.5 0 1 0 0-3A.5.5 0 0 1 0 6zm4-1v1h1v-1zm7 0v1h1v-1zm-7 3v1h1v-1zm7 0v1h1v-1zm-7 3v1h1v-1zm7 0v1h1v-1z"/></svg></span>
+            <span>@Loc.T("nav.tickets")</span>
+        </NavLink>
+        <NavLink href="events/create" class="bn-create">
+            <span class="bn-icon"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M8 2a.75.75 0 0 1 .75.75v4.5h4.5a.75.75 0 0 1 0 1.5h-4.5v4.5a.75.75 0 0 1-1.5 0v-4.5h-4.5a.75.75 0 0 1 0-1.5h4.5v-4.5A.75.75 0 0 1 8 2z"/></svg></span>
+            <span>@Loc.T("nav.create")</span>
+        </NavLink>
+        <NavLink href="friends">
+            <span class="bn-icon"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 14s-1 0-1-1 1-4 5-4 5 3 5 4-1 1-1 1H7Zm4-6a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Zm-5.784 6A2.238 2.238 0 0 1 5 13c0-1.355.68-2.75 1.936-3.72A6.325 6.325 0 0 0 5 9c-4 0-5 3-5 4s1 1 1 1h4.216ZM4.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/></svg></span>
+            <span>@Loc.T("nav.friends")</span>
+        </NavLink>
+        <NavLink href="profile">
+            <span class="bn-icon"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 14s-1 0-1-1 1-4 6-4 6 3 6 4-1 1-1 1H3Zm5-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/></svg></span>
+            <span>@Loc.T("nav.profile")</span>
+        </NavLink>
+    </nav>
+}
+
+@code {
+    protected override void OnInitialized() => Nav.LocationChanged += OnLocationChanged;
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) =>
+        InvokeAsync(StateHasChanged);
+
+    // The login/register screens are full-bleed branded pages; a tab bar there would just be noise.
+    private bool IsAuthPage()
+    {
+        var path = new Uri(Nav.Uri).AbsolutePath.TrimEnd('/');
+        return path.EndsWith("/login", StringComparison.OrdinalIgnoreCase) ||
+               path.EndsWith("/register", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
+}

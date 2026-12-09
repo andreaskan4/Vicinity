@@ -1,0 +1,16 @@
+<div class="vicinity-loading">
+    <div class="vicinity-loading-badge">
+        <img src="_content/EventApp.Shared/Images/vicinity_logo_transparent_bg.png" alt="Vicinity" class="vicinity-loading-logo" />
+        <div class="vicinity-loading-ring"></div>
+    </div>
+    <p class="vicinity-loading-message">@Message</p>
+    @if (!string.IsNullOrEmpty(SubMessage))
+    {
+        <p class="vicinity-loading-submessage">@SubMessage</p>
+    }
+</div>
+
+@code {
+    [Parameter] public string Message { get; set; } = "Loading...";
+    [Parameter] public string? SubMessage { get; set; }
+}

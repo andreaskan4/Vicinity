@@ -1,0 +1,1184 @@
+/* ===== Vicinity design tokens: brand purple on white (light) or near-black (dark). ===== */
+:root {
+    --vcnty-primary: #6D28D9;
+    --vcnty-primary-hover: #5B21B6;
+    --vcnty-primary-soft: #EDE9FE;
+    --vcnty-primary-soft-text: #5B21B6;
+    --vcnty-on-primary: #ffffff;
+    --vcnty-signal: #6D28D9;
+    --vcnty-signal-hover: #5B21B6;
+    --vcnty-on-signal: #ffffff;
+    --vcnty-accent: #F59E0B;
+    --vcnty-success: #0F8F5F;
+    --vcnty-success-soft: rgba(15, 143, 95, 0.12);
+    --vcnty-danger: #D63B3B;
+    --vcnty-danger-soft: rgba(214, 59, 59, 0.12);
+    --vcnty-bg: #F7F7F9;
+    --vcnty-surface: #ffffff;
+    --vcnty-text: #111114;
+    --vcnty-muted: #5F6270;
+    --vcnty-border: #E4E4EA;
+    --vcnty-border-strong: #C4C4CF;
+    --vcnty-chip: #EEEEF3;
+    --vcnty-radius: 0.5rem;
+    --vcnty-shadow: none;
+    --vcnty-shadow-hover: 0 0.5rem 1rem rgba(0, 0, 0, 0.18);
+}
+
+.theme-dark {
+    --vcnty-primary: #C4B5FD;
+    --vcnty-primary-hover: #DDD6FE;
+    --vcnty-primary-soft: #2E1065;
+    --vcnty-primary-soft-text: #DDD6FE;
+    --vcnty-on-primary: #1E1B4B;
+    --vcnty-signal: #7C3AED;
+    --vcnty-signal-hover: #8B5CF6;
+    --vcnty-on-signal: #ffffff;
+    --vcnty-success: #3CCB8E;
+    --vcnty-success-soft: rgba(60, 203, 142, 0.16);
+    --vcnty-danger: #FF7A7A;
+    --vcnty-danger-soft: rgba(255, 122, 122, 0.16);
+    --vcnty-bg: #0B0B0E;
+    --vcnty-surface: #16161B;
+    --vcnty-text: #EDEDF2;
+    --vcnty-muted: #9A9AAA;
+    --vcnty-border: #2A2A33;
+    --vcnty-border-strong: #44444F;
+    --vcnty-chip: #23232B;
+    --vcnty-shadow-hover: 0 0.5rem 1rem rgba(0, 0, 0, 0.5);
+}
+
+html, body {
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background-color: var(--vcnty-bg);
+    color: var(--vcnty-text);
+}
+
+.page {
+    background-color: var(--vcnty-bg);
+    transition: background-color 0.2s ease;
+}
+
+a, .btn-link {
+    color: var(--vcnty-primary);
+}
+
+h1, h2, h3, h4, h5, h6 {
+    color: var(--vcnty-text);
+}
+
+/* Loose paragraph/list text directly in the page body (not inside a .card, which already
+   sets its own color) - pinned explicitly rather than left to inherit, since Bootstrap's own
+   body/text color variables can otherwise win the cascade and leave it dark-on-dark. */
+.content p, .content li {
+    color: var(--vcnty-text);
+}
+
+.text-muted {
+    color: var(--vcnty-muted) !important;
+}
+
+/* Buttons */
+.btn-primary {
+    color: #fff;
+    background-color: var(--vcnty-primary);
+    border-color: var(--vcnty-primary);
+}
+
+.btn-primary:hover, .btn-primary:focus, .btn-primary:active {
+    background-color: var(--vcnty-primary-hover) !important;
+    border-color: var(--vcnty-primary-hover) !important;
+}
+
+.btn-outline-primary {
+    color: var(--vcnty-primary);
+    border-color: var(--vcnty-primary);
+}
+
+.btn-outline-primary:hover {
+    background-color: var(--vcnty-primary);
+    border-color: var(--vcnty-primary);
+}
+
+.btn-success {
+    background-color: var(--vcnty-success);
+    border-color: var(--vcnty-success);
+}
+
+.btn-outline-danger {
+    color: var(--vcnty-danger);
+    border-color: var(--vcnty-danger);
+}
+
+.btn-outline-danger:hover {
+    background-color: var(--vcnty-danger);
+    border-color: var(--vcnty-danger);
+}
+
+.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
+    box-shadow: 0 0 0 0.1rem var(--vcnty-surface), 0 0 0 0.25rem var(--vcnty-primary);
+}
+
+/* Cards */
+.card {
+    background-color: var(--vcnty-surface);
+    color: var(--vcnty-text);
+    border: 1px solid var(--vcnty-border);
+    border-radius: var(--vcnty-radius);
+    box-shadow: var(--vcnty-shadow);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.2s ease;
+}
+
+.card.shadow-sm:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--vcnty-shadow-hover) !important;
+}
+
+.card-footer {
+    background-color: transparent;
+    border-top: 1px solid var(--vcnty-border);
+    color: var(--vcnty-muted);
+}
+
+/* Badges */
+.badge.bg-secondary {
+    background-color: var(--vcnty-primary-soft) !important;
+    color: var(--vcnty-primary-soft-text) !important;
+    font-weight: 600;
+}
+
+.badge.bg-success {
+    background-color: var(--vcnty-success-soft) !important;
+    color: var(--vcnty-success) !important;
+    font-weight: 600;
+}
+
+.badge.bg-danger {
+    background-color: var(--vcnty-danger-soft) !important;
+    color: var(--vcnty-danger) !important;
+    font-weight: 600;
+}
+
+/* Forms */
+.form-control, .form-select {
+    background-color: var(--vcnty-surface);
+    color: var(--vcnty-text);
+    border-color: var(--vcnty-border);
+}
+
+.form-control:focus {
+    background-color: var(--vcnty-surface);
+    color: var(--vcnty-text);
+    border-color: var(--vcnty-primary);
+}
+
+.form-control::placeholder {
+    color: var(--vcnty-muted);
+}
+
+.form-check-input:checked {
+    background-color: var(--vcnty-primary);
+    border-color: var(--vcnty-primary);
+}
+
+label {
+    color: var(--vcnty-text);
+}
+
+/* Alerts */
+.alert-success {
+    background-color: var(--vcnty-success-soft);
+    color: var(--vcnty-success);
+    border-color: transparent;
+}
+
+.alert-danger {
+    background-color: var(--vcnty-danger-soft);
+    color: var(--vcnty-danger);
+    border-color: transparent;
+}
+
+.text-success {
+    color: var(--vcnty-success) !important;
+}
+
+/* Auth pages (Login / Register): a dark branded backdrop that fills the whole viewport below
+   the header (full-bleed via the vw/negative-margin trick, since .content's own padding would
+   otherwise leave a plain-background gap around it), not just a contained box. */
+.auth-page {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100vw;
+    margin-left: calc(50% - 50vw);
+    margin-right: calc(50% - 50vw);
+    margin-top: -1.1rem;
+    /* A hard cap, not just a floor, so this - not the whole document - is what scrolls if
+       content ever doesn't fit (e.g. an unusually short viewport); sized to comfortably fit
+       Register (the taller of the two pages) without scrolling on ordinary screens. */
+    height: calc(100vh - 3.5rem);
+    overflow-y: auto;
+    padding: 1.25rem 1.5rem;
+    background: radial-gradient(circle at 25% 20%, #6d28d9 0%, #4338ca 45%, #1e1b4b 100%);
+}
+
+.auth-logo {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 0.75rem;
+    flex-shrink: 0;
+}
+
+.auth-logo img {
+    height: 10rem;
+    width: auto;
+    display: block;
+}
+
+.login-container {
+    max-width: 26rem;
+    width: 100%;
+    margin: 0 auto;
+    padding: 1.5rem;
+    background-color: var(--vcnty-surface);
+    border: 1px solid var(--vcnty-border);
+    border-radius: var(--vcnty-radius);
+    box-shadow: var(--vcnty-shadow);
+}
+
+.login-container h2 {
+    margin-bottom: 1rem;
+    font-weight: 700;
+}
+
+.password-requirements {
+    display: block;
+    margin-top: 0.35rem;
+    color: var(--vcnty-muted);
+}
+
+/* Favorite toggle */
+.favorite-toggle {
+    font-size: 1.5rem;
+    line-height: 1;
+    text-decoration: none;
+    color: var(--vcnty-muted);
+}
+
+.favorite-toggle.active {
+    color: #f59e0b;
+}
+
+.favorite-toggle:hover {
+    color: #f59e0b;
+    text-decoration: none;
+}
+
+/* Maps */
+.legend-dot {
+    display: inline-block;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 50%;
+    margin-right: 0.25rem;
+    vertical-align: middle;
+}
+
+.event-map {
+    width: 100%;
+    border-radius: var(--vcnty-radius);
+    border: 1px solid var(--vcnty-border);
+    overflow: hidden;
+    position: relative;
+    z-index: 0;
+    /* Fixed, not a --vcnty-* var: map tiles are a light photographic layer regardless of
+       theme, so this must never switch to the dark surface color, or an empty/loading map
+       (no tiles yet, or markers only) reads as a broken black box in dark mode. */
+    background-color: #e5e3df;
+}
+
+/* Friends page */
+.friend-code {
+    font-family: 'Courier New', monospace;
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: 0.25rem;
+    color: var(--vcnty-primary);
+    background-color: var(--vcnty-primary-soft);
+    padding: 0.35rem 0.75rem;
+    border-radius: 0.5rem;
+}
+
+.back-to-events-btn {
+    display: inline-block;
+    margin-bottom: 0.75rem;
+}
+
+/* Event photo carousel - shows the event's real Ticketmaster photo when one exists; falls
+   back to a stylized category-colored placeholder (with nav arrows/dots on EventDetails)
+   for events with no image. Used interactively on EventDetails and as a compact thumbnail
+   on Home's card grid. */
+.event-carousel {
+    position: relative;
+    border-radius: var(--vcnty-radius);
+    overflow: hidden;
+    margin-bottom: 1rem;
+}
+
+.event-carousel-slide {
+    height: 220px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    color: #fff;
+    transition: background 0.2s ease;
+}
+
+.event-carousel-icon {
+    font-size: 3rem;
+    line-height: 1;
+}
+
+.event-carousel-photo {
+    position: relative;
+    padding: 0;
+}
+
+/* Absolutely positioned to fill .event-carousel-photo regardless of flex percentage-height
+   quirks - a plain height:100% on a flex child doesn't reliably resolve in every browser. */
+.event-carousel-image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: cover;
+    display: block;
+}
+
+.event-carousel-caption {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    background: rgba(0, 0, 0, 0.25);
+    padding: 0.2rem 0.75rem;
+    border-radius: 999px;
+}
+
+.event-carousel-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    border: none;
+    background: rgba(0, 0, 0, 0.35);
+    color: #fff;
+    font-size: 1.25rem;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.event-carousel-nav:hover {
+    background: rgba(0, 0, 0, 0.55);
+}
+
+.event-carousel-nav.prev {
+    left: 0.5rem;
+}
+
+.event-carousel-nav.next {
+    right: 0.5rem;
+}
+
+.event-carousel-dots {
+    position: absolute;
+    bottom: 0.6rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 0.4rem;
+}
+
+.event-carousel-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255, 255, 255, 0.5);
+    cursor: pointer;
+    padding: 0;
+}
+
+.event-carousel-dot.active {
+    background: #fff;
+}
+
+.event-carousel.compact .event-carousel-slide {
+    height: 200px;
+}
+
+.event-carousel.compact .event-carousel-icon {
+    font-size: 2rem;
+}
+
+/* Sits flush at the top of a Home card (above .card-body) rather than as an inset element -
+   only its top corners should be rounded, matching the card's own top edge. */
+.card > .event-carousel:first-child {
+    margin-bottom: 0;
+    border-radius: var(--vcnty-radius) var(--vcnty-radius) 0 0;
+}
+
+/* Event list loading state - skeleton cards shaped like the real event grid, so the page
+   doesn't jump/reflow once events actually arrive. */
+.skeleton-block {
+    background: linear-gradient(90deg, var(--vcnty-border) 25%, color-mix(in srgb, var(--vcnty-border) 40%, white) 50%, var(--vcnty-border) 75%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.4s ease-in-out infinite;
+    border-radius: 0.25rem;
+}
+
+.skeleton-image {
+    height: 200px;
+    border-radius: var(--vcnty-radius) var(--vcnty-radius) 0 0;
+}
+
+.skeleton-line {
+    height: 0.85rem;
+}
+
+@keyframes skeleton-shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+/* Date picker for a multi-day show grouped into one card/page (see EventGroup) */
+.event-date-picker {
+    display: flex;
+    gap: 0.4rem;
+    overflow-x: auto;
+    padding-bottom: 0.25rem;
+}
+
+.date-chip {
+    flex: 0 0 auto;
+    border: 1px solid var(--vcnty-border);
+    background: var(--vcnty-surface);
+    color: var(--vcnty-primary);
+    border-radius: 999px;
+    padding: 0.2rem 0.65rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.date-chip.active {
+    background: var(--vcnty-primary);
+    color: #fff;
+    border-color: var(--vcnty-primary);
+}
+
+/* 404 page */
+.not-found-page {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 3rem 1.5rem;
+    max-width: 28rem;
+    margin: 2rem auto 0;
+}
+
+.not-found-logo {
+    height: 6rem;
+    width: auto;
+    opacity: 0.55;
+    margin-bottom: 1rem;
+}
+
+.not-found-code {
+    font-size: 3.5rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--vcnty-primary);
+    margin-bottom: 0.5rem;
+}
+
+/* Home page search / filter */
+.hero-search .form-control {
+    border-radius: 999px;
+    padding: 0.65rem 1.25rem;
+    border: none;
+}
+
+.filter-trigger-col .btn {
+    border-radius: 999px;
+}
+
+.filter-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1050;
+    padding: 1rem;
+}
+
+.filter-modal {
+    background-color: var(--vcnty-surface);
+    color: var(--vcnty-text);
+    border-radius: var(--vcnty-radius);
+    padding: 1.5rem;
+    max-width: 24rem;
+    width: 100%;
+    max-height: 80vh;
+    overflow-y: auto;
+    box-shadow: var(--vcnty-shadow-hover);
+}
+
+.filter-modal-options {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.filter-modal-option {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    cursor: pointer;
+    margin-bottom: 0;
+}
+
+.filter-modal-option input[type="checkbox"] {
+    width: 1.1rem;
+    height: 1.1rem;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+/* Mobile action row (Home page): Filter / Map / Calendar / Friends quick-access buttons.
+   Hidden on desktop, which already exposes search/filter inline and reaches Map/Friends
+   without needing this row. */
+.mobile-action-row {
+    display: none;
+}
+
+.mobile-action-btn {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.6rem 0.25rem;
+    border: 1px solid var(--vcnty-border);
+    border-radius: var(--vcnty-radius);
+    background-color: var(--vcnty-surface);
+    color: var(--vcnty-primary);
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.mobile-action-btn.active {
+    background-color: var(--vcnty-primary-soft);
+    border-color: var(--vcnty-primary);
+}
+
+.mobile-action-icon {
+    display: inline-block;
+    width: 1.25rem;
+    height: 1.25rem;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+}
+
+.bi-funnel-mobile-action {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%234f46e5' class='bi bi-funnel-fill' viewBox='0 0 16 16'%3E%3Cpath d='M1.5 1.5A.5.5 0 0 1 2 1h12a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-.128.334L10 8.692V13.5a.5.5 0 0 1-.342.474l-3 1A.5.5 0 0 1 6 14.5V8.692L1.628 3.834A.5.5 0 0 1 1.5 3.5v-2z'/%3E%3C/svg%3E");
+}
+
+.bi-map-mobile-action {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%234f46e5' class='bi bi-map-fill' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M15.817.113A.5.5 0 0 1 16 .5v14a.5.5 0 0 1-.402.49l-5 1a.502.502 0 0 1-.196 0L5.5 15.01l-4.902.98A.5.5 0 0 1 0 15.5v-14a.5.5 0 0 1 .402-.49l5-1a.5.5 0 0 1 .196 0L10.5.99l4.902-.98a.5.5 0 0 1 .415.103zM10 1.91l-4-.8v12.98l4 .8V1.91zm1 12.98 4-.8V1.11l-4 .8v12.98zm-6-.8V1.11l-4 .8v12.98l4-.8z'/%3E%3C/svg%3E");
+}
+
+.bi-calendar-mobile-action {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%234f46e5' class='bi bi-calendar3' viewBox='0 0 16 16'%3E%3Cpath d='M14 0H2a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2zM1 3.857C1 3.384 1.448 3 2 3h12c.552 0 1 .384 1 .857v10.286c0 .473-.448.857-1 .857H2c-.552 0-1-.384-1-.857V3.857z'/%3E%3Cpath d='M6.5 1v2h-1V1h1zm4 0v2h-1V1h1zM3 6h1v1H3V6zm0 2h1v1H3V8zm0 2h1v1H3v-1zm2-4h1v1H5V6zm0 2h1v1H5V8zm0 2h1v1H5v-1zm2-4h1v1H7V6zm0 2h1v1H7V8zm0 2h1v1H7v-1zm2-4h1v1H9V6zm0 2h1v1H9V8zm0 2h1v1H9v-1zm2-4h1v1h-1V6zm0 2h1v1h-1V8z'/%3E%3C/svg%3E");
+}
+
+.bi-friends-mobile-action {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%234f46e5' class='bi bi-people-fill' viewBox='0 0 16 16'%3E%3Cpath d='M7 14s-1 0-1-1 1-4 5-4 5 3 5 4-1 1-1 1H7Zm4-6a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Zm-9.995 7H5c-.001-.264.032-.523.094-.774A5.973 5.973 0 0 1 5 12.28l-.994.72Z'/%3E%3Cpath d='M5.216 14A2.238 2.238 0 0 1 5 13c0-1.355.68-2.75 1.936-3.72A6.325 6.325 0 0 0 5 9c-4 0-5 3-5 4s1 1 1 1h4.216ZM4.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z'/%3E%3C/svg%3E");
+}
+
+/* EventDetails page: mobile-only "Show/Hide Map" toggle above the map card. */
+.mobile-show-map-btn {
+    display: none;
+    margin-bottom: 0.75rem;
+}
+
+/* Map card: on mobile it stays collapsed until the "Map" button is tapped (Home's action-row
+   button, or EventDetails' "Show Map" button), so favoriting/reserving no longer auto-reveals
+   it; on desktop it keeps showing as before (Home: once a favorite/reservation exists;
+   EventDetails: always inline). */
+@media (max-width: 640.98px) {
+    .mobile-action-row {
+        display: flex;
+        gap: 0.5rem;
+        margin-top: 1rem;
+    }
+
+    .search-col {
+        display: none;
+    }
+
+    .filter-trigger-col {
+        display: none;
+    }
+
+    .mobile-show-map-btn {
+        display: inline-block;
+    }
+
+    .map-card {
+        display: none;
+    }
+
+    .map-card.mobile-open {
+        display: block;
+    }
+}
+
+@media (min-width: 641px) {
+    .map-card.no-markers {
+        display: none;
+    }
+}
+
+/* User chip in top bar */
+.user-chip {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    text-decoration: none;
+    color: var(--vcnty-text);
+    font-weight: 600;
+    padding: 0.25rem 0.75rem 0.25rem 0.25rem;
+    border-radius: 999px;
+    border: 1px solid var(--vcnty-border);
+    background-color: var(--vcnty-bg);
+}
+
+.user-chip:hover {
+    border-color: var(--vcnty-primary);
+    color: var(--vcnty-primary);
+}
+
+.user-chip-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    background-color: var(--vcnty-primary);
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.user-chip-avatar-img {
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+}
+
+/* Profile page */
+.profile-avatar-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 1.25rem;
+}
+
+.profile-avatar {
+    width: 6rem;
+    height: 6rem;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid var(--vcnty-surface);
+    box-shadow: var(--vcnty-shadow);
+}
+
+.profile-avatar-fallback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: #fff;
+    background-color: var(--vcnty-primary);
+}
+
+.content {
+    padding-top: 1.1rem;
+}
+
+/* Full-page branded loading screen - shown instead of the event grid while the initial
+   location-aware load is in flight, so no unfiltered/wrong-region content ever flashes
+   on screen (see Home.razor). */
+.vicinity-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 4rem 1.5rem;
+    min-height: 50vh;
+}
+
+.vicinity-loading-badge {
+    position: relative;
+    width: 6.5rem;
+    height: 6.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1.5rem;
+}
+
+.vicinity-loading-logo {
+    width: 3.75rem;
+    height: 3.75rem;
+    object-fit: contain;
+    animation: vicinity-loading-pulse 1.8s ease-in-out infinite;
+}
+
+.vicinity-loading-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 3px solid var(--vcnty-border);
+    border-top-color: var(--vcnty-primary);
+    animation: vicinity-loading-spin 1s linear infinite;
+}
+
+.vicinity-loading-message {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--vcnty-text);
+    margin-bottom: 0.25rem;
+}
+
+.vicinity-loading-submessage {
+    font-size: 0.9rem;
+    color: var(--vcnty-muted);
+}
+
+@keyframes vicinity-loading-spin {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes vicinity-loading-pulse {
+    0%, 100% { opacity: 0.75; transform: scale(0.94); }
+    50% { opacity: 1; transform: scale(1); }
+}
+
+/* Profile avatar - clickable "change photo" icon overlay */
+.profile-avatar-edit-btn {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background-color: var(--vcnty-primary);
+    color: #fff;
+    border: 2px solid var(--vcnty-surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 0.95rem;
+    line-height: 1;
+    padding: 0;
+}
+
+.profile-avatar-edit-btn:hover {
+    background-color: var(--vcnty-primary-hover);
+}
+
+.profile-avatar-wrap {
+    position: relative;
+    display: inline-flex;
+}
+
+.profile-avatar-wrap-outer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 1.25rem;
+}
+
+/* Per-event distance chip on Home cards, shown once the user's location is known */
+.event-distance-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--vcnty-primary);
+    background-color: var(--vcnty-primary-soft);
+    border-radius: 999px;
+    padding: 0.15rem 0.6rem;
+}
+
+/* Calendar page */
+.calendar-legend input[type="checkbox"] {
+    cursor: pointer;
+}
+
+.calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.35rem;
+}
+
+.calendar-weekday {
+    text-align: center;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--vcnty-muted);
+    padding-bottom: 0.25rem;
+}
+
+.calendar-day {
+    aspect-ratio: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    border: 1px solid var(--vcnty-border);
+    border-radius: var(--vcnty-radius);
+    background-color: var(--vcnty-surface);
+    color: var(--vcnty-text);
+    cursor: pointer;
+    font-size: 0.85rem;
+}
+
+.calendar-day:hover {
+    border-color: var(--vcnty-primary);
+}
+
+.calendar-day.today {
+    font-weight: 700;
+    color: var(--vcnty-primary);
+}
+
+.calendar-day.selected {
+    background-color: var(--vcnty-primary-soft);
+    border-color: var(--vcnty-primary);
+}
+
+.calendar-day-empty {
+    background: none;
+    border: none;
+    cursor: default;
+}
+
+.calendar-day-dots {
+    display: flex;
+    gap: 0.2rem;
+    height: 0.5rem;
+}
+
+.calendar-dot {
+    display: inline-block;
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 50%;
+}
+
+h1:focus {
+    outline: none;
+}
+
+.valid.modified:not([type=checkbox]) {
+    outline: 1px solid var(--vcnty-success);
+}
+
+.invalid {
+    outline: 1px solid var(--vcnty-danger);
+}
+
+.validation-message {
+    color: var(--vcnty-danger);
+}
+
+.blazor-error-boundary {
+    background: url(data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTYiIGhlaWdodD0iNDkiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiIG92ZXJmbG93PSJoaWRkZW4iPjxkZWZzPjxjbGlwUGF0aCBpZD0iY2xpcDAiPjxyZWN0IHg9IjIzNSIgeT0iNTEiIHdpZHRoPSI1NiIgaGVpZ2h0PSI0OSIvPjwvY2xpcFBhdGg+PC9kZWZzPjxnIGNsaXAtcGF0aD0idXJsKCNjbGlwMCkiIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0yMzUgLTUxKSI+PHBhdGggZD0iTTI2My41MDYgNTFDMjY0LjcxNyA1MSAyNjUuODEzIDUxLjQ4MzcgMjY2LjYwNiA1Mi4yNjU4TDI2Ny4wNTIgNTIuNzk4NyAyNjcuNTM5IDUzLjYyODMgMjkwLjE4NSA5Mi4xODMxIDI5MC41NDUgOTIuNzk1IDI5MC42NTYgOTIuOTk2QzI5MC44NzcgOTMuNTEzIDI5MSA5NC4wODE1IDI5MSA5NC42NzgyIDI5MSA5Ny4wNjUxIDI4OS4wMzggOTkgMjg2LjYxNyA5OUwyNDAuMzgzIDk5QzIzNy45NjMgOTkgMjM2IDk3LjA2NTEgMjM2IDk0LjY3ODIgMjM2IDk0LjM3OTkgMjM2LjAzMSA5NC4wODg2IDIzNi4wODkgOTMuODA3MkwyMzYuMzM4IDkzLjAxNjIgMjM2Ljg1OCA5Mi4xMzE0IDI1OS40NzMgNTMuNjI5NCAyNTkuOTYxIDUyLjc5ODUgMjYwLjQwNyA1Mi4yNjU4QzI2MS4yIDUxLjQ4MzcgMjYyLjI5NiA1MSAyNjMuNTA2IDUxWk0yNjMuNTg2IDY2LjAxODNDMjYwLjczNyA2Ni4wMTgzIDI1OS4zMTMgNjcuMTI0NSAyNTkuMzEzIDY5LjMzNyAyNTkuMzEzIDY5LjYxMDIgMjU5LjMzMiA2OS44NjA4IDI1OS4zNzEgNzAuMDg4N0wyNjEuNzk1IDg0LjAxNjEgMjY1LjM4IDg0LjAxNjEgMjY3LjgyMSA2OS43NDc1QzI2Ny44NiA2OS43MzA5IDI2Ny44NzkgNjkuNTg3NyAyNjcuODc5IDY5LjMxNzkgMjY3Ljg3OSA2Ny4xMTgyIDI2Ni40NDggNjYuMDE4MyAyNjMuNTg2IDY2LjAxODNaTTI2My41NzYgODYuMDU0N0MyNjEuMDQ5IDg2LjA1NDcgMjU5Ljc4NiA4Ny4zMDA1IDI1OS43ODYgODkuNzkyMSAyNTkuNzg2IDkyLjI4MzcgMjYxLjA0OSA5My41Mjk1IDI2My41NzYgOTMuNTI5NSAyNjYuMTE2IDkzLjUyOTUgMjY3LjM4NyA5Mi4yODM3IDI2Ny4zODcgODkuNzkyMSAyNjcuMzg3IDg3LjMwMDUgMjY2LjExNiA4Ni4wNTQ3IDI2My41NzYgODYuMDU0N1oiIGZpbGw9IiNGRkU1MDAiIGZpbGwtcnVsZT0iZXZlbm9kZCIvPjwvZz48L3N2Zz4=) no-repeat 1rem/1.8rem, #b32121;
+    padding: 1rem 1rem 1rem 3.7rem;
+    color: white;
+}
+
+    .blazor-error-boundary::after {
+        content: "An error has occurred."
+    }
+
+.darker-border-checkbox.form-check-input {
+    border-color: #929292;
+}
+
+.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
+    color: var(--bs-secondary-color);
+    text-align: end;
+}
+
+.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
+    text-align: start;
+}
+
+
+/* =====================================================================
+   UI overhaul. Rules below intentionally come last so they win over the
+   older Bootstrap-era styles above without needing !important.
+   Performance notes: borders instead of box-shadows, no animated shadows
+   or transforms on touch devices, off-screen cards skip layout/paint
+   (content-visibility), and hover effects only where a hover exists.
+   ===================================================================== */
+html, body { -webkit-tap-highlight-color: transparent; }
+a, button, .btn, .chip { touch-action: manipulation; }
+
+:focus-visible { outline: 3px solid var(--vcnty-signal); outline-offset: 2px; }
+.btn:focus-visible { box-shadow: none; }
+
+.page { transition: none; }
+
+h1 { font-weight: 800; letter-spacing: -0.02em; font-size: 1.75rem; }
+h2, h3, h4, h5, h6 { font-weight: 800; letter-spacing: -0.01em; }
+
+/* Buttons */
+.btn { border-radius: 0.625rem; font-weight: 700; }
+.btn-primary, .btn-primary:disabled {
+    background-color: var(--vcnty-signal);
+    border-color: var(--vcnty-signal);
+    color: var(--vcnty-on-signal);
+}
+.btn-primary:hover, .btn-primary:focus, .btn-primary:active {
+    background-color: var(--vcnty-signal-hover) !important;
+    border-color: var(--vcnty-signal-hover) !important;
+    color: var(--vcnty-on-signal) !important;
+}
+.btn-outline-primary { color: var(--vcnty-primary); border-color: var(--vcnty-primary); }
+.btn-outline-primary:hover, .btn-outline-primary:active {
+    background-color: var(--vcnty-signal) !important;
+    border-color: var(--vcnty-signal) !important;
+    color: var(--vcnty-on-signal) !important;
+}
+.btn-outline-secondary { color: var(--vcnty-text); border-color: var(--vcnty-border-strong); }
+.btn-outline-secondary:hover {
+    background-color: var(--vcnty-chip);
+    color: var(--vcnty-text);
+    border-color: var(--vcnty-border-strong);
+}
+.btn-link { font-weight: 700; }
+
+/* Cards, badges, inputs */
+.card { border-radius: 0.5rem; box-shadow: none; transition: none; }
+.card.shadow-sm:hover { transform: none; box-shadow: none !important; }
+.badge { border-radius: 0.25rem; font-weight: 700; letter-spacing: 0; }
+.badge.bg-secondary { background-color: var(--vcnty-chip) !important; color: var(--vcnty-text) !important; }
+.badge.bg-warning { background-color: #F59E0B !important; color: #1A1200 !important; }
+.form-control, .form-select { border-radius: 0.625rem; min-height: 2.75rem; border-color: var(--vcnty-border-strong); }
+.form-control:focus, .form-select:focus { border-color: var(--vcnty-signal); box-shadow: 0 0 0 3px color-mix(in srgb, var(--vcnty-signal) 30%, transparent); }
+.form-check-input:checked { background-color: var(--vcnty-signal); border-color: var(--vcnty-signal); }
+.form-check-input:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--vcnty-signal) 30%, transparent); }
+
+/* Things that used the primary colour as a fill need a readable foreground in both themes. */
+.date-chip.active, .user-chip-avatar, .profile-avatar-fallback, .profile-avatar-edit-btn { color: var(--vcnty-on-primary); }
+.date-chip { color: var(--vcnty-text); border-color: var(--vcnty-border-strong); }
+.date-chip.active { background: var(--vcnty-signal); border-color: var(--vcnty-signal); color: var(--vcnty-on-signal); }
+.calendar-day:hover { border-color: var(--vcnty-primary); }
+.favorite-toggle { min-width: 2.75rem; min-height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; }
+.favorite-toggle.active, .favorite-toggle:hover { color: #E8A100; }
+
+.login-container { border-radius: 0.5rem; }
+.vicinity-loading-logo { animation: none; }
+
+/* Home: header, search, category chips */
+.page-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.25rem; }
+.page-head h1 { margin: 0; }
+.page-sub { color: var(--vcnty-muted); margin: 0 0 0.75rem; font-size: 0.9rem; }
+.create-link { display: none; }
+
+.home-toolbar { display: flex; gap: 0.5rem; margin-bottom: 0.75rem; }
+.home-toolbar .search-input { flex: 1; min-width: 0; border-radius: 999px; padding-inline: 1.1rem; }
+.tool-btn {
+    flex: 0 0 auto;
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 2.75rem; padding: 0 1rem;
+    border: 1px solid var(--vcnty-border-strong);
+    border-radius: 999px;
+    background: var(--vcnty-surface); color: var(--vcnty-text);
+    font-weight: 700; font-size: 0.875rem; text-decoration: none; cursor: pointer;
+}
+.tool-btn.active { background: var(--vcnty-signal); color: var(--vcnty-on-signal); border-color: var(--vcnty-signal); }
+
+.chip-row {
+    display: flex; gap: 0.5rem;
+    overflow-x: auto; overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding: 0.125rem 0 0.875rem;
+    margin-inline: -1.5rem; padding-inline: 1.5rem; /* bleed to the screen edge on phones */
+}
+.chip-row::-webkit-scrollbar { display: none; }
+.chip {
+    flex: 0 0 auto;
+    min-height: 2.25rem; padding: 0 0.95rem;
+    border: 1px solid var(--vcnty-border-strong);
+    border-radius: 999px;
+    background: var(--vcnty-surface); color: var(--vcnty-text);
+    font-weight: 600; font-size: 0.85rem; cursor: pointer; white-space: nowrap;
+}
+.chip.active { background: var(--vcnty-signal); border-color: var(--vcnty-signal); color: var(--vcnty-on-signal); }
+
+/* Event grid + cards */
+.event-grid {
+    display: grid; gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+}
+.event-card {
+    display: flex; flex-direction: column;
+    background: var(--vcnty-surface);
+    border: 1px solid var(--vcnty-border);
+    border-radius: 0.5rem;
+    overflow: hidden;
+    /* Cards far off-screen skip layout and paint entirely - the single biggest win for long
+       lists on phones - while the reserved size keeps the scrollbar stable. */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 24rem;
+}
+.event-card-media { position: relative; display: block; }
+.event-card .event-carousel { margin-bottom: 0; border-radius: 0; }
+.event-card .event-carousel-slide, .event-card .event-carousel.compact .event-carousel-slide {
+    height: auto; aspect-ratio: 16 / 9;
+}
+.event-card-body { padding: 0.9rem; display: flex; flex-direction: column; flex: 1; }
+.event-card-body.has-bullet { padding-top: 1.75rem; }
+
+/* The route bullet: distance is the headline number, straddling the photo's lower edge. */
+.route-bullet {
+    position: absolute; left: 0.75rem; bottom: -1.3rem; z-index: 1;
+    width: 3.4rem; height: 3.4rem; border-radius: 50%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: var(--vcnty-signal); color: var(--vcnty-on-signal);
+    border: 3px solid var(--vcnty-surface);
+    line-height: 1; font-variant-numeric: tabular-nums;
+}
+.route-bullet b { font-size: 1.05rem; font-weight: 800; letter-spacing: -0.02em; }
+.route-bullet small { font-size: 0.62rem; font-weight: 700; margin-top: 0.1rem; }
+
+.event-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; }
+.event-card-top .favorite-toggle { margin: -0.6rem -0.6rem 0 0; flex: 0 0 auto; }
+.event-card-title {
+    color: var(--vcnty-text); text-decoration: none;
+    font-weight: 800; font-size: 1.05rem; letter-spacing: -0.01em; line-height: 1.25;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.event-card-when { margin: 0.35rem 0 0; font-weight: 700; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.event-card-where { margin: 0.1rem 0 0; color: var(--vcnty-muted); font-size: 0.875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.event-card-body .event-date-picker { margin-top: 0.6rem; }
+.event-card-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: auto; padding-top: 0.75rem; }
+
+.show-more { display: block; margin: 1.25rem auto 0; min-width: 12rem; }
+
+/* Bottom tab bar (phones only) */
+.bottom-nav { display: none; }
+.bottom-nav a {
+    position: relative;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem;
+    min-height: 3.5rem; color: var(--vcnty-muted);
+    font-size: 0.68rem; font-weight: 700; text-decoration: none;
+}
+.bn-icon {
+    display: flex; align-items: center; justify-content: center;
+    width: 3rem; height: 1.75rem; border-radius: 999px;
+}
+.bn-icon svg { width: 1.25rem; height: 1.25rem; fill: currentColor; }
+.bottom-nav a.active { color: var(--vcnty-text); }
+.bottom-nav a.active .bn-icon { background: var(--vcnty-signal); color: var(--vcnty-on-signal); }
+.bottom-nav a.bn-create { color: var(--vcnty-text); }
+.bottom-nav a.bn-create .bn-icon {
+    width: 3.25rem; height: 3.25rem; margin-top: -1.1rem;
+    background: var(--vcnty-signal); color: var(--vcnty-on-signal);
+    border: 3px solid var(--vcnty-surface);
+}
+.bottom-nav a.bn-create .bn-icon svg { width: 1.4rem; height: 1.4rem; }
+
+.profile-logout { display: none; }
+
+@media (max-width: 640.98px) {
+    .bottom-nav {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 1030;
+        display: grid; grid-template-columns: repeat(5, 1fr);
+        background: var(--vcnty-surface);
+        border-top: 1px solid var(--vcnty-border);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .content { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
+    .profile-logout { display: inline-block; }
+    .event-grid { gap: 0.875rem; }
+}
+@media (min-width: 641px) {
+    .create-link { display: inline-flex; }
+    .tool-btn-map { display: none; }
+    .chip-row { margin-inline: 0; padding-inline: 0; flex-wrap: wrap; overflow: visible; }
+}
+
+/* Hover polish only where a pointer can hover (never on touch). */
+@media (hover: hover) {
+    .event-card:hover { border-color: var(--vcnty-primary); }
+    .event-card-title:hover { text-decoration: underline; }
+    .chip:hover, .tool-btn:hover { border-color: var(--vcnty-primary); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+/* =====================================================================
+   Login / Create account: one fixed screen, no page scrolling.
+   The extra bottom padding that clears the tab bar made these pages taller than the
+   screen (they have no tab bar), so remove it and lock the document scroll. The card
+   area only scrolls internally as a last resort - e.g. when the on-screen keyboard
+   leaves too little room for the form.
+   ===================================================================== */
+html:has(.auth-page), body:has(.auth-page) { overflow: hidden; overscroll-behavior: none; }
+.content:has(.auth-page) { padding-bottom: 0 !important; }
+
+.auth-page {
+    height: calc(100dvh - 3.5rem);
+    padding: 1rem 1.25rem;
+    overscroll-behavior: contain;
+}
+.auth-logo { margin-bottom: 0.5rem; }
+.auth-logo img { height: clamp(4rem, 16vh, 8rem); }
+.login-container { padding: 1.25rem; }
+.login-container h2 { margin-bottom: 0.75rem; font-size: 1.5rem; }
+.login-container .form-group.mb-3 { margin-bottom: 0.75rem !important; }
+.login-container p.mt-3 { margin-top: 0.75rem !important; margin-bottom: 0; }
+.login-container .alert { padding: 0.5rem 0.75rem; margin-bottom: 0.75rem; }

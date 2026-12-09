@@ -1,0 +1,178 @@
+@page "/settings"
+@implements IDisposable
+@using EventApp.Shared.Services
+@using EventApp.Shared.Services.Localization
+@inject AuthState AuthState
+@inject IUserService UserService
+@inject Localizer Loc
+
+<PageTitle>Settings</PageTitle>
+
+<h1>@Loc.T("nav.settings")</h1>
+
+@if (AuthState.CurrentUser != null)
+{
+    <div class="mt-4">
+        <h4>@Loc.T("settings.appPreferences")</h4>
+
+        <div class="form-check form-switch mt-3">
+            <input class="form-check-input" type="checkbox" role="switch" id="darkModeSwitch" @bind="AuthState.CurrentUser.DarkModeEnabled">
+            <label class="form-check-label" for="darkModeSwitch">@Loc.T("settings.darkMode")</label>
+        </div>
+
+        <div class="form-check form-switch mt-3">
+            <input class="form-check-input" type="checkbox" role="switch" id="notificationsSwitch" @bind="AuthState.CurrentUser.NotificationsEnabled">
+            <label class="form-check-label" for="notificationsSwitch">@Loc.T("settings.notifications")</label>
+        </div>
+
+        <div class="form-group mt-4">
+            <label for="languageSelect">@Loc.T("settings.language")</label>
+            <select class="form-select" id="languageSelect" style="max-width:16rem"
+                    value="@AuthState.CurrentUser.Language" @onchange="OnLanguageChanged">
+                @foreach (var (langCode, nativeName) in Translations.SupportedLanguages)
+                {
+                    <option value="@langCode">@nativeName</option>
+                }
+            </select>
+        </div>
+
+        <div class="form-group mt-4">
+            <label for="distanceUnitSelect">@Loc.T("settings.distanceUnit")</label>
+            <select class="form-select" id="distanceUnitSelect" style="max-width:16rem"
+                    value="@AuthState.CurrentUser.DistanceUnit" @onchange="OnDistanceUnitChanged">
+                <option value="km">@Loc.T("settings.unitKm")</option>
+                <option value="mi">@Loc.T("settings.unitMiles")</option>
+            </select>
+        </div>
+
+        <div class="form-group mt-4">
+            <label for="radiusSelect">@Loc.T("settings.searchRadius")</label>
+            <select class="form-select" id="radiusSelect" style="max-width:16rem"
+                    value="@RoundMiles(AuthState.CurrentUser.SearchRadiusMiles)" @onchange="OnRadiusChanged">
+                @foreach (var option in CurrentRadiusOptions())
+                {
+                    <option value="@option.Miles">@option.Label</option>
+                }
+            </select>
+        </div>
+
+        <button class="btn btn-success mt-4" @onclick="SaveChanges" disabled="@_isSaving">
+            @if (_isSaving) { <span>@Loc.T("settings.saving")</span> } else { <span>@Loc.T("settings.save")</span> }
+        </button>
+
+        @if (_showSuccess)
+        {
+            <div class="text-success mt-2">@Loc.T("settings.saved")</div>
+        }
+
+        @if (_errorMessage != null)
+        {
+            <div class="alert alert-danger mt-2">@_errorMessage</div>
+        }
+    </div>
+}
+else
+{
+    <p>@Loc.T("settings.loginRequired")</p>
+}
+
+@code {
+    private const double KmPerMile = 1.60934;
+
+    // Clean, "rounded" numbers native to each unit - not one list converted into the other,
+    // which would produce ugly values like "97 km" or "402 km" instead of round ones.
+    private static readonly int[] RadiusOptionsKm = { 10, 25, 50, 100, 200, 300, 500 };
+    private static readonly int[] RadiusOptionsMiles = { 10, 25, 50, 100, 150, 250, 300 };
+
+    private bool _isSaving = false;
+    private bool _showSuccess = false;
+    private string? _errorMessage;
+
+    protected override void OnInitialized()
+    {
+        AuthState.OnChange += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        AuthState.OnChange -= StateHasChanged;
+    }
+
+    private static double RoundMiles(double miles) => Math.Round(miles, 1);
+
+    private IEnumerable<(double Miles, string Label)> CurrentRadiusOptions()
+    {
+        return AuthState.CurrentUser?.DistanceUnit == "km"
+            ? RadiusOptionsKm.Select(km => (RoundMiles(km / KmPerMile), $"{km} km"))
+            : RadiusOptionsMiles.Select(mi => ((double)mi, $"{mi} mi"));
+    }
+
+    private void OnLanguageChanged(ChangeEventArgs e)
+    {
+        if (AuthState.CurrentUser == null) return;
+
+        AuthState.CurrentUser.Language = e.Value?.ToString() ?? "en";
+
+        // Applies everywhere immediately (nav sidebar, header, etc.) instead of waiting for
+        // "Save Changes" - persistence still only happens on Save, same as the other settings.
+        AuthState.NotifyStateChanged();
+    }
+
+    private void OnRadiusChanged(ChangeEventArgs e)
+    {
+        if (AuthState.CurrentUser != null && double.TryParse(e.Value?.ToString(), out var miles))
+        {
+            AuthState.CurrentUser.SearchRadiusMiles = miles;
+        }
+    }
+
+    private void OnDistanceUnitChanged(ChangeEventArgs e)
+    {
+        if (AuthState.CurrentUser == null) return;
+
+        AuthState.CurrentUser.DistanceUnit = e.Value?.ToString() ?? "km";
+
+        // Snap to the nearest clean option in the newly selected unit, so the radius dropdown
+        // always shows one of its own round numbers instead of an odd converted value.
+        var currentMiles = AuthState.CurrentUser.SearchRadiusMiles;
+        AuthState.CurrentUser.SearchRadiusMiles = CurrentRadiusOptions()
+            .OrderBy(option => Math.Abs(option.Miles - currentMiles))
+            .First().Miles;
+    }
+
+    private async Task SaveChanges()
+    {
+        if (AuthState.CurrentUser != null)
+        {
+            _isSaving = true;
+            _showSuccess = false;
+            _errorMessage = null;
+
+            try
+            {
+                var success = await UserService.UpdateUserAsync(AuthState.CurrentUser);
+
+                if (success)
+                {
+                    _showSuccess = true;
+                    AuthState.NotifyStateChanged();
+                    // Auto-hide success message after 3 seconds
+                    _ = Task.Delay(3000).ContinueWith(_ => { _showSuccess = false; InvokeAsync(StateHasChanged); });
+                }
+                else
+                {
+                    _errorMessage = Loc.T("settings.saveError");
+                }
+            }
+            catch (Exception ex)
+            {
+                _errorMessage = $"Couldn't reach the server: {ex.Message}";
+            }
+            finally
+            {
+                _isSaving = false;
+            }
+        }
+    }
+}
+

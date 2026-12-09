@@ -1,0 +1,73 @@
+<div class="event-carousel @(Compact ? "compact" : "")">
+    @if (!string.IsNullOrWhiteSpace(ImageUrl))
+    {
+        <div class="event-carousel-slide event-carousel-photo">
+            <img class="event-carousel-image" src="@ImageUrl" alt="@Category event photo" loading="lazy" decoding="async" />
+        </div>
+    }
+    else
+    {
+        <div class="event-carousel-slide" style="background:@GetGradient(_currentIndex);">
+            <span class="event-carousel-icon">@GetIcon()</span>
+            @if (!Compact)
+            {
+                <span class="event-carousel-caption">@Captions[_currentIndex]</span>
+            }
+        </div>
+
+        @if (!Compact)
+        {
+            <button type="button" class="event-carousel-nav prev" title="Previous photo" @onclick="Prev">&lsaquo;</button>
+            <button type="button" class="event-carousel-nav next" title="Next photo" @onclick="Next">&rsaquo;</button>
+            <div class="event-carousel-dots">
+                @for (var i = 0; i < Captions.Length; i++)
+                {
+                    var idx = i;
+                    <button type="button" class="event-carousel-dot @(idx == _currentIndex ? "active" : "")" title="@Captions[idx]" @onclick="() => GoTo(idx)"></button>
+                }
+            </div>
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public string Category { get; set; } = "General";
+    [Parameter] public string? ImageUrl { get; set; }
+    [Parameter] public bool Compact { get; set; }
+
+    private static readonly string[] Captions = { "Venue", "Highlights", "Crowd" };
+    private int _currentIndex;
+
+    private void Prev() => _currentIndex = (_currentIndex - 1 + Captions.Length) % Captions.Length;
+    private void Next() => _currentIndex = (_currentIndex + 1) % Captions.Length;
+    private void GoTo(int index) => _currentIndex = index;
+
+    private string GetGradient(int index)
+    {
+        var (from, to) = CategoryPalette(Category);
+        var angle = 120 + index * 40;
+        return $"linear-gradient({angle}deg, {from} 0%, {to} 100%)";
+    }
+
+    private string GetIcon() => Category switch
+    {
+        "Technology" => "\U0001F4BB",
+        "Music" => "\U0001F3B5",
+        "Food & Drink" => "\U0001F37D",
+        "Sports" => "\U0001F3C6",
+        "Comedy" => "\U0001F3A4",
+        "Arts" => "\U0001F3A8",
+        _ => "\U0001F4C5"
+    };
+
+    private static (string From, string To) CategoryPalette(string category) => category switch
+    {
+        "Technology" => ("#4f46e5", "#7c3aed"),
+        "Music" => ("#db2777", "#7c3aed"),
+        "Food & Drink" => ("#f59e0b", "#ef4444"),
+        "Sports" => ("#10b981", "#0ea5e9"),
+        "Comedy" => ("#f59e0b", "#dc2626"),
+        "Arts" => ("#a855f7", "#ec4899"),
+        _ => ("#64748b", "#334155")
+    };
+}

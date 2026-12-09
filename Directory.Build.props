@@ -1,0 +1,23 @@
+<Project>
+
+  <!--
+    Shared build settings so the solution builds from Rider or the command line with no flags.
+  -->
+
+  <PropertyGroup>
+    <!-- The installed .NET 10 SDK lacks the ASP.NET Core "prune package" data and fails the
+         Web project with NETSDK1226. Harmless to ignore; remove once the SDK/targeting packs
+         are reinstalled (e.g. the aspnet-targeting-pack package on Arch). -->
+    <AllowMissingPrunePackageData>true</AllowMissingPrunePackageData>
+  </PropertyGroup>
+
+  <!-- Android toolchain installed under the user's home. Each is only used when it exists, and
+       a path passed on the command line or set in Rider still takes precedence. -->
+  <PropertyGroup Condition="'$(AndroidSdkDirectory)' == '' And Exists('$(HOME)/Android/Sdk')">
+    <AndroidSdkDirectory>$(HOME)/Android/Sdk</AndroidSdkDirectory>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(JavaSdkDirectory)' == '' And Exists('$(HOME)/.local/share/jdk/jdk-21.0.13.1+2')">
+    <JavaSdkDirectory>$(HOME)/.local/share/jdk/jdk-21.0.13.1+2</JavaSdkDirectory>
+  </PropertyGroup>
+
+</Project>

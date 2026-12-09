@@ -1,0 +1,194 @@
+@page "/profile"
+@implements IDisposable
+@using EventApp.Shared.Services
+@using EventApp.Shared.Services.Localization
+@inject AuthState AuthState
+@inject IUserService UserService
+@inject Localizer Loc
+@inject NavigationManager NavigationManager
+
+<PageTitle>Profile</PageTitle>
+
+<h1>@Loc.T("profile.title")</h1>
+
+@if (AuthState.CurrentUser != null)
+{
+    <div class="card mt-4">
+        <div class="card-body">
+            <div class="profile-avatar-wrap-outer">
+                <div class="profile-avatar-wrap">
+                    @{ var avatarUrl = _isEditing ? _editedAvatarUrl : AuthState.CurrentUser.AvatarUrl; }
+                    @if (!string.IsNullOrEmpty(avatarUrl))
+                    {
+                        <img src="@avatarUrl" class="profile-avatar" alt="Profile picture" />
+                    }
+                    else
+                    {
+                        <div class="profile-avatar profile-avatar-fallback">@GetInitial()</div>
+                    }
+
+                    @if (_isEditing)
+                    {
+                        <label class="profile-avatar-edit-btn" title="@Loc.T("profile.changePhoto")">
+                            📷
+                            <InputFile OnChange="HandleAvatarSelected" accept="image/*" class="d-none" />
+                        </label>
+                    }
+                </div>
+            </div>
+
+            @if (_isEditing)
+            {
+                <div class="form-group mb-3">
+                    <label for="displayName">@Loc.T("profile.displayName")</label>
+                    <input type="text" class="form-control" id="displayName" @bind="_editedName">
+                </div>
+                <button class="btn btn-success" @onclick="SaveAsync" disabled="@_isSaving">
+                    @if (_isSaving) { <span>@Loc.T("profile.saving")</span> } else { <span>@Loc.T("profile.save")</span> }
+                </button>
+                <button class="btn btn-outline-secondary ms-2" @onclick="CancelEdit" disabled="@_isSaving">@Loc.T("profile.cancel")</button>
+            }
+            else
+            {
+                <h5 class="card-title">@AuthState.CurrentUser.Name</h5>
+                <h6 class="card-subtitle mb-2 text-muted">@AuthState.CurrentUser.Email</h6>
+                <p class="card-text">@Loc.T("profile.welcome")</p>
+                <button class="btn btn-outline-primary mt-2" @onclick="StartEdit">@Loc.T("profile.editProfile")</button>
+            }
+
+            @if (!string.IsNullOrEmpty(_message))
+            {
+                <div class="text-success mt-3">@_message</div>
+            }
+
+            @if (!string.IsNullOrEmpty(_errorMessage))
+            {
+                <div class="alert alert-danger mt-3">@_errorMessage</div>
+            }
+        </div>
+    </div>
+}
+else
+{
+    <p>@Loc.T("profile.loginRequired")</p>
+    <button class="btn btn-primary" @onclick='() => NavigationManager.NavigateTo("/login")'>@Loc.T("profile.goToLogin")</button>
+}
+
+@if (AuthState.CurrentUser != null)
+{
+    <button class="btn btn-outline-danger mt-3 profile-logout" @onclick="LogOut">@Loc.T("nav.logout")</button>
+}
+
+@code {
+    private void LogOut()
+    {
+        AuthState.CurrentUser = null;
+        AuthState.NotifyStateChanged();
+        NavigationManager.NavigateTo("/login");
+    }
+
+    private const long MaxAvatarBytes = 2 * 1024 * 1024;
+
+    private bool _isEditing;
+    private bool _isSaving;
+    private string _editedName = "";
+    private string? _editedAvatarUrl;
+    private string? _message;
+    private string? _errorMessage;
+
+    protected override void OnInitialized()
+    {
+        AuthState.OnChange += StateHasChanged;
+    }
+
+    private string GetInitial()
+    {
+        var name = AuthState.CurrentUser?.Name;
+        return string.IsNullOrWhiteSpace(name) ? "?" : name.Trim()[0].ToString().ToUpperInvariant();
+    }
+
+    private void StartEdit()
+    {
+        _editedName = AuthState.CurrentUser?.Name ?? "";
+        _editedAvatarUrl = AuthState.CurrentUser?.AvatarUrl;
+        _message = null;
+        _errorMessage = null;
+        _isEditing = true;
+    }
+
+    private async Task HandleAvatarSelected(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        if (file.Size > MaxAvatarBytes)
+        {
+            _errorMessage = "Please choose an image smaller than 2 MB.";
+            return;
+        }
+
+        using var stream = file.OpenReadStream(MaxAvatarBytes);
+        using var ms = new MemoryStream();
+        await stream.CopyToAsync(ms);
+
+        _editedAvatarUrl = $"data:{file.ContentType};base64,{Convert.ToBase64String(ms.ToArray())}";
+        _errorMessage = null;
+    }
+
+    private void CancelEdit()
+    {
+        _isEditing = false;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (AuthState.CurrentUser == null || string.IsNullOrWhiteSpace(_editedName)) return;
+
+        _isSaving = true;
+        _message = null;
+        _errorMessage = null;
+
+        try
+        {
+            var updated = new EventApp.Shared.Models.User
+            {
+                Id = AuthState.CurrentUser.Id,
+                Email = AuthState.CurrentUser.Email,
+                PasswordHash = AuthState.CurrentUser.PasswordHash,
+                Name = _editedName.Trim(),
+                DarkModeEnabled = AuthState.CurrentUser.DarkModeEnabled,
+                NotificationsEnabled = AuthState.CurrentUser.NotificationsEnabled,
+                AvatarUrl = _editedAvatarUrl,
+                Language = AuthState.CurrentUser.Language,
+                DistanceUnit = AuthState.CurrentUser.DistanceUnit,
+                SearchRadiusMiles = AuthState.CurrentUser.SearchRadiusMiles
+            };
+
+            var success = await UserService.UpdateUserAsync(updated);
+
+            if (success)
+            {
+                AuthState.CurrentUser.Name = updated.Name;
+                AuthState.CurrentUser.AvatarUrl = updated.AvatarUrl;
+                _message = Loc.T("profile.updateSuccess");
+                _isEditing = false;
+                AuthState.NotifyStateChanged();
+            }
+            else
+            {
+                _errorMessage = Loc.T("profile.updateError");
+            }
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = $"Couldn't reach the server: {ex.Message}";
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        AuthState.OnChange -= StateHasChanged;
+    }
+}

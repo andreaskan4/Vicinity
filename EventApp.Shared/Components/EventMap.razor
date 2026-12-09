@@ -1,0 +1,73 @@
+@implements IAsyncDisposable
+@using EventApp.Shared.Models
+@inject IJSRuntime JS
+
+<div id="@_mapId" class="event-map" style="height:@Height;"></div>
+
+@code {
+    [Parameter] public List<MapMarker> Markers { get; set; } = new();
+    [Parameter] public string Height { get; set; } = "300px";
+
+    private readonly string _mapId = $"map-{Guid.NewGuid():N}";
+    private bool _rendered;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && Markers.Count > 0)
+        {
+            await RenderAsync();
+        }
+    }
+
+    /// <summary>Call after changing the Markers list (e.g. a favorite was toggled) to redraw the pins.</summary>
+    public async Task RefreshAsync(List<MapMarker> markers)
+    {
+        Markers = markers;
+
+        if (!_rendered)
+        {
+            if (Markers.Count > 0)
+            {
+                await RenderAsync();
+            }
+            return;
+        }
+
+        try
+        {
+            await JS.InvokeVoidAsync("vicinity.updateMarkers", _mapId, Markers);
+        }
+        catch (Exception)
+        {
+            // Map library unavailable (e.g. no network reachability for the tile/script CDN) - degrade silently.
+        }
+    }
+
+    private async Task RenderAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("vicinity.renderMap", _mapId, Markers);
+            _rendered = true;
+        }
+        catch (Exception)
+        {
+            // Map library unavailable (e.g. no network reachability for the tile/script CDN) - degrade silently.
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_rendered)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("vicinity.destroyMap", _mapId);
+            }
+            catch (Exception)
+            {
+                // Circuit may already be gone (e.g. navigating away) - nothing to clean up client-side then.
+            }
+        }
+    }
+}

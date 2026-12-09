@@ -1,0 +1,258 @@
+@page "/friends"
+@implements IDisposable
+@using EventApp.Shared.Services
+@using EventApp.Shared.Models
+@inject IFriendService FriendService
+@inject IInvitationService InvitationService
+@inject AuthState AuthState
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JS
+
+<PageTitle>Friends</PageTitle>
+
+<h1>Friends</h1>
+
+@if (!AuthState.IsLoggedIn)
+{
+    <p>Please log in to see your friends.</p>
+    <button class="btn btn-primary" @onclick='() => NavigationManager.NavigateTo("/login")'>Go to Login</button>
+}
+else
+{
+    <div class="card mt-3">
+        <div class="card-body">
+            <h6 class="text-muted mb-1">Your friend code</h6>
+            <div class="d-flex align-items-center gap-2">
+                <span class="friend-code">@AuthState.CurrentUser!.FriendCode</span>
+                <button class="btn btn-sm btn-outline-secondary" @onclick="CopyCodeAsync">@(_copied ? "Copied!" : "Copy")</button>
+            </div>
+            <p class="text-muted small mb-0 mt-2">Share this code (or your email) so friends can add you.</p>
+        </div>
+    </div>
+
+    <div class="card mt-3">
+        <div class="card-body">
+            <h6 class="mb-2">Add a friend</h6>
+            @if (!string.IsNullOrEmpty(_addFriendError))
+            {
+                <div class="alert alert-danger py-2">@_addFriendError</div>
+            }
+            @if (!string.IsNullOrEmpty(_addFriendSuccess))
+            {
+                <div class="alert alert-success py-2">@_addFriendSuccess</div>
+            }
+            <form @onsubmit="HandleAddFriend" class="d-flex gap-2">
+                <input type="text" class="form-control" placeholder="Email or 8-digit friend code" @bind="_emailOrCode" />
+                <button type="submit" class="btn btn-primary text-nowrap" disabled="@_isAdding">
+                    @(_isAdding ? "Adding..." : "Add Friend")
+                </button>
+            </form>
+        </div>
+    </div>
+
+    @if (_loadError != null)
+    {
+        <div class="alert alert-danger mt-3">
+            Couldn't load your friends: @_loadError
+            <button class="btn btn-sm btn-outline-danger ms-2" @onclick="LoadAsync">Retry</button>
+        </div>
+    }
+    else if (_loading)
+    {
+        <p class="mt-3"><em>Loading...</em></p>
+    }
+    else
+    {
+        @if (_invitations.Any(i => i.Status == InvitationStatus.Pending))
+        {
+            <h5 class="mt-4">Invitations</h5>
+            <div class="row">
+                @foreach (var invitation in _invitations.Where(i => i.Status == InvitationStatus.Pending))
+                {
+                    <div class="col-md-6 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <p class="mb-2"><strong>@invitation.FromUserName</strong> invited you to <strong>@(invitation.Event?.Title ?? "an event")</strong></p>
+                                @if (invitation.Event != null)
+                                {
+                                    <a href="/events/@invitation.EventId" class="btn btn-outline-primary btn-sm me-2">View Event</a>
+                                }
+                                <button class="btn btn-success btn-sm me-2" @onclick="() => RespondAsync(invitation.Id, true)">Accept</button>
+                                <button class="btn btn-outline-secondary btn-sm" @onclick="() => RespondAsync(invitation.Id, false)">Decline</button>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+
+        <h5 class="mt-4">Your Friends</h5>
+        @if (!_friends.Any())
+        {
+            <p class="text-muted">You haven't added any friends yet.</p>
+        }
+        else
+        {
+            <div class="row">
+                @foreach (var summary in _friends)
+                {
+                    <div class="col-md-6 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <h6 class="card-title mb-1">@summary.Friend.Name</h6>
+                                <p class="text-muted small mb-2">@summary.Friend.Email</p>
+                                @if (!summary.UpcomingEvents.Any())
+                                {
+                                    <p class="text-muted small mb-0">No upcoming events.</p>
+                                }
+                                else
+                                {
+                                    <p class="small mb-1 text-muted">Going to:</p>
+                                    <ul class="small mb-0 ps-3">
+                                        @foreach (var ev in summary.UpcomingEvents)
+                                        {
+                                            <li><a href="/events/@ev.Id">@ev.Title</a> &middot; @ev.Date.ToString("MMM d")</li>
+                                        }
+                                    </ul>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    }
+}
+
+@code {
+    private List<FriendSummary> _friends = new();
+    private List<EventInvitation> _invitations = new();
+    private bool _loading = true;
+    private string? _loadError;
+    private string _emailOrCode = "";
+    private bool _isAdding;
+    private string? _addFriendError;
+    private string? _addFriendSuccess;
+    private bool _copied;
+    private bool _disposed;
+
+    protected override void OnInitialized()
+    {
+        AuthState.OnChange += HandleAuthChanged;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async void HandleAuthChanged()
+    {
+        await LoadAsync();
+        if (!_disposed)
+        {
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        _loadError = null;
+
+        if (AuthState.CurrentUser == null)
+        {
+            _friends = new List<FriendSummary>();
+            _invitations = new List<EventInvitation>();
+            _loading = false;
+            return;
+        }
+
+        _loading = true;
+        try
+        {
+            var userId = AuthState.CurrentUser.Id;
+            _friends = (await FriendService.GetFriendsAsync(userId)).ToList();
+            _invitations = (await InvitationService.GetMyInvitationsAsync(userId)).ToList();
+        }
+        catch (Exception ex)
+        {
+            _loadError = ex.Message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task HandleAddFriend()
+    {
+        if (AuthState.CurrentUser == null || string.IsNullOrWhiteSpace(_emailOrCode)) return;
+
+        _isAdding = true;
+        _addFriendError = null;
+        _addFriendSuccess = null;
+
+        try
+        {
+            var result = await FriendService.AddFriendAsync(AuthState.CurrentUser.Id, _emailOrCode.Trim());
+            if (result.Success && result.Friend != null)
+            {
+                _addFriendSuccess = $"You're now friends with {result.Friend.Name}!";
+                _emailOrCode = "";
+                await LoadAsync();
+            }
+            else
+            {
+                _addFriendError = result.Error ?? "Could not add this friend.";
+            }
+        }
+        catch (Exception ex)
+        {
+            _addFriendError = $"Couldn't reach the server: {ex.Message}";
+        }
+        finally
+        {
+            _isAdding = false;
+        }
+    }
+
+    private async Task RespondAsync(int invitationId, bool accept)
+    {
+        if (AuthState.CurrentUser == null) return;
+
+        try
+        {
+            await InvitationService.RespondAsync(invitationId, AuthState.CurrentUser.Id, accept);
+        }
+        catch (Exception ex)
+        {
+            _loadError = ex.Message;
+        }
+        await LoadAsync();
+    }
+
+    private async Task CopyCodeAsync()
+    {
+        if (AuthState.CurrentUser == null) return;
+
+        try
+        {
+            await JS.InvokeVoidAsync("vicinity.copyText", AuthState.CurrentUser.FriendCode);
+            _copied = true;
+            StateHasChanged();
+            await Task.Delay(1500);
+            _copied = false;
+            StateHasChanged();
+        }
+        catch (Exception)
+        {
+            // Clipboard API unavailable - not critical, the code is already visible on screen.
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        AuthState.OnChange -= HandleAuthChanged;
+    }
+}

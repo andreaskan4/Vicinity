@@ -1,0 +1,123 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@using EventApp.Shared.Services
+@using EventApp.Shared.Services.Localization
+@inject AuthState AuthState
+@inject SearchState SearchState
+@inject Localizer Loc
+@inject IJSRuntime JS
+
+<div class="page @(AuthState.CurrentUser?.DarkModeEnabled == true ? "theme-dark" : "")">
+    <div class="sidebar-backdrop @(_sidebarOpen ? "visible" : "")" @onclick="CloseSidebar"></div>
+
+    <div class="sidebar @(_sidebarOpen ? "open" : "")">
+        <NavMenu OnNavigate="HandleNavigated" />
+    </div>
+
+    <main>
+        <div class="top-row px-4">
+            <button title="Toggle menu" class="btn btn-outline-secondary sidebar-toggler" @onclick="ToggleSidebar">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-list" viewBox="0 0 16 16">
+                  <path fill-rule="evenodd" d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5z"/>
+                </svg>
+            </button>
+            <a href="" class="topbar-brand"><img src="_content/EventApp.Shared/Images/vicinity_logo_white_header.png" alt="Vicinity" class="topbar-brand-logo" /></a>
+            <div style="flex:1"></div>
+
+            <a href="/settings" title="@Loc.T("header.settings")" class="header-icon-btn bi-gear-header"></a>
+
+            @if (AuthState.IsLoggedIn)
+            {
+                <a href="/profile" class="user-chip">
+                    @if (!string.IsNullOrEmpty(AuthState.CurrentUser!.AvatarUrl))
+                    {
+                        <img src="@AuthState.CurrentUser.AvatarUrl" class="user-chip-avatar-img" alt="" />
+                    }
+                    else
+                    {
+                        <span class="user-chip-avatar">@GetInitial()</span>
+                    }
+                    <span class="user-chip-name">@AuthState.CurrentUser.Name</span>
+                </a>
+            }
+            else
+            {
+                <a href="/login" class="btn btn-primary btn-sm">@Loc.T("header.login")</a>
+            }
+        </div>
+
+        <article class="content px-4">
+            @Body
+        </article>
+    </main>
+
+    <BottomNav />
+</div>
+
+<div id="blazor-error-ui" data-nosnippet>
+    An unhandled error has occurred.
+    <a href="." class="reload">Reload</a>
+    <span class="dismiss">🗙</span>
+</div>
+
+@code {
+    // Defaults match desktop (the static/prerendered markup can't know the real viewport);
+    // corrected for the actual screen size once JS interop is available, see OnAfterRenderAsync.
+    private bool _sidebarOpen = true;
+    private bool _isDesktopWidth = true;
+
+    protected override void OnInitialized()
+    {
+        AuthState.OnChange += StateHasChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        try
+        {
+            _isDesktopWidth = await JS.InvokeAsync<bool>("vicinity.isDesktopWidth");
+        }
+        catch (Exception)
+        {
+            // JS interop unavailable for some reason (e.g. still connecting) - keep the desktop default.
+            return;
+        }
+
+        _sidebarOpen = _isDesktopWidth;
+        StateHasChanged();
+    }
+
+    private void ToggleSidebar()
+    {
+        _sidebarOpen = !_sidebarOpen;
+    }
+
+    private void CloseSidebar()
+    {
+        _sidebarOpen = false;
+    }
+
+    // On mobile the drawer overlays the page, so it must get out of the way after a nav
+    // click or the destination page is invisible underneath it; on desktop it sits beside
+    // the content (not on top of it), so it's expected to stay open.
+    private void HandleNavigated()
+    {
+        if (!_isDesktopWidth)
+        {
+            _sidebarOpen = false;
+        }
+    }
+
+    private string GetInitial()
+    {
+        var name = AuthState.CurrentUser?.Name;
+        return string.IsNullOrWhiteSpace(name) ? "?" : name.Trim()[0].ToString().ToUpperInvariant();
+    }
+
+    public void Dispose()
+    {
+        AuthState.OnChange -= StateHasChanged;
+    }
+}
